@@ -2,7 +2,7 @@
 
 The initial setup contained executable steps for all 11 contract files. Its local run compiled and reached all 154 scenarios. Each scenario failed at its unfinished application command, rather than at a missing step or a fixture error.
 
-All commands are implemented. The local suite contains 186 scenarios, covering the original contracts and additional boundary cases.
+All commands are implemented. All 186 scenarios pass locally and on GitHub, covering the original contracts and additional boundary cases.
 
 ## Hiker checks
 
@@ -51,4 +51,4 @@ The **Domain contracts** workflow is triggered manually. It runs `./gradlew test
 
 - [Hike implementation run](https://github.com/thejosht/CAR-HMS/actions/runs/47011206080), December 2, 2026: all 158 implemented scenarios passed. The remaining 20 failed at unfinished closure and reminder commands.
 
-A passing run will be linked once all command implementations meet their contracts.
+- [Complete implementation run](https://github.com/thejosht/CAR-HMS/actions/runs/47011765728), December 2, 2026: all 186 scenarios passed, including event and rejected-request checks. Compilation and report upload succeeded.
