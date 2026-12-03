@@ -5,7 +5,7 @@ import application.services.PasswordHasher
 import application.usecases.RegisterHiker
 import domain.hikermanagement.HikerFacade
 import domain.hikermanagement.Profile
-import domain.hikermanagement.Waiver
+import domain.hikermanagement.LiabilityWaiver
 import domain.identityandaccess.IdentityFacade
 import domain.shared.DomainEvent
 import domain.shared.DomainEventBus
@@ -28,7 +28,7 @@ class RegisterHikerHandler(
             request.name, request.email, request.phone, request.address, request.dateOfBirth,
             request.emergencyContactName, request.emergencyContactPhone, request.skillLevel,
         )
-        val waiver = Waiver(request.waiverAccepted, at.takeIf { request.waiverAccepted }, request.legalGuardianName)
+        val waiver = LiabilityWaiver(request.waiverAccepted, at.takeIf { request.waiverAccepted }, request.legalGuardianName)
         val registration = hikers.prepareRegistration(profile, UUID.randomUUID(), waiver, at.atZone(clock.zone).toLocalDate(), at)
         identity.checkEmailAvailable(profile.email)
         val account = identity.prepareRegistration(

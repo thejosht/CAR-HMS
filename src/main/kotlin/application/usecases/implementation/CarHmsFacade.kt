@@ -10,9 +10,10 @@ import domain.notifications.NotificationFacade
 import domain.shared.DomainEventBus
 import domain.trailinformation.TrailFacade
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 
-class CarHmsCommands(
+class CarHmsFacade(
     private val hikers: HikerFacade,
     private val hikes: HikeFacade,
     private val identity: IdentityFacade,
@@ -46,5 +47,8 @@ class CarHmsCommands(
     override fun cancelHike(request: CancelHikeRequest) = cancellations.cancelHike(request)
     override fun closeHike(request: CloseHikeRequest) = scheduled.closeHike(request)
     override fun sendHikeReminder(request: SendHikeReminderRequest) = scheduled.sendHikeReminder(request)
+    fun closeExpiredHikes(now: Instant = clock.instant()): CloseSummary = scheduled.closeExpiredHikes(now)
+    fun sendRemindersForTomorrow(now: Instant = clock.instant()): ReminderSummary = scheduled.sendRemindersForTomorrow(now)
+
     override fun browseHike(request: BrowseHikeRequest): List<HikeSummary> = browsing.browseHike(request)
 }

@@ -413,7 +413,7 @@ class ContractSteps {
 
     @Given("hiker Sam uses {string}")
     fun hikerSamUses(p0: String) {
-        val h = w.seedHiker("Sam"); w.hikers.save(h.copy(profile = h.profile.copy(email = p0)))
+        val h = w.seedHiker("Sam"); w.hikers.save(h.copy(profile = h.profile.copy(contact = h.profile.contact.copy(email = p0))))
     }
 
     @Given("Alex submits {string} as the new email address")
@@ -1379,7 +1379,7 @@ class ContractSteps {
 
     @Given("another hiker uses {string}")
     fun anotherHikerUses(p0: String) {
-        val h = w.seedHiker("Sam"); w.hikers.save(h.copy(profile = h.profile.copy(email = p0)))
+        val h = w.seedHiker("Sam"); w.hikers.save(h.copy(profile = h.profile.copy(contact = h.profile.contact.copy(email = p0))))
     }
 
     @Then("no hiker is created or changed")

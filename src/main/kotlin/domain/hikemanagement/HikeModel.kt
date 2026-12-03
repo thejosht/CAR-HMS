@@ -153,6 +153,14 @@ class HikeFacade(
         return Change(closed, emptyList(), listOf(DomainEvent("HikeClosed", hikeId, at)))
     }
 
+    fun findOpenOrFullWithDeadlineReached(now: LocalDateTime): List<Hike> = hikes.all()
+        .filter { it.status in setOf("OPEN", "FULL") && !now.isBefore(it.details.registrationDeadline) }
+        .sortedBy { it.id }
+
+    fun findHikesOnDate(date: LocalDate): List<Hike> = hikes.all()
+        .filter { it.details.startsAt.toLocalDate() == date }
+        .sortedBy { it.id }
+
     fun save(change: Change) {
         change.registrations.forEach(signUps::save)
         hikes.save(change.hike)

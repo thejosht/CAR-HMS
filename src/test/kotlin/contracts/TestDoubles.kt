@@ -75,7 +75,7 @@ class TestClock : Clock() {
     override fun instant(): Instant = time
 }
 class StubHikerFactory : HikerFactory {
-    override fun create(profile: Profile, accountId: UUID, waiver: Waiver) = Hiker(UUID.randomUUID(), profile, accountId, waiver)
+    override fun create(profile: Profile, accountId: UUID, waiver: LiabilityWaiver) = Hiker(UUID.randomUUID(), profile, accountId, waiver)
 }
 class StubMembershipFactory : MembershipFactory {
     override fun create(hikerId: UUID, activatedAt: Instant) = Membership(UUID.randomUUID(), hikerId, "ACTIVE", activatedAt)

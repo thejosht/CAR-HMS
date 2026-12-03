@@ -6,16 +6,40 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
+data class ContactInfo(val email: String, val phone: String, val address: String) {
+    fun validate(reason: String) {
+        if (listOf(email, phone, address).any(String::isBlank) || !email.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))) {
+            throw RequestRejected(reason)
+        }
+    }
+}
+
+data class EmergencyContact(val name: String, val phone: String) {
+    fun validate(reason: String) {
+        if (name.isBlank() || phone.isBlank()) throw RequestRejected(reason)
+    }
+}
+
 data class Profile(
-    val name: String, val email: String, val phone: String, val address: String,
-    val dateOfBirth: LocalDate, val emergencyContactName: String,
-    val emergencyContactPhone: String, val skillLevel: String,
+    val name: String, val contact: ContactInfo, val dateOfBirth: LocalDate,
+    val emergencyContact: EmergencyContact, val skillLevel: String,
 ) {
+    constructor(name: String, email: String, phone: String, address: String, dateOfBirth: LocalDate,
+                emergencyContactName: String, emergencyContactPhone: String, skillLevel: String) :
+        this(name, ContactInfo(email, phone, address), dateOfBirth, EmergencyContact(emergencyContactName, emergencyContactPhone), skillLevel)
+
+    val email: String get() = contact.email
+    val phone: String get() = contact.phone
+    val address: String get() = contact.address
+    val emergencyContactName: String get() = emergencyContact.name
+    val emergencyContactPhone: String get() = emergencyContact.phone
+
     fun validate(today: LocalDate, reason: String) {
-        val required = listOf(name, email, phone, address, emergencyContactName, emergencyContactPhone)
-        if (required.any(String::isBlank) || !email.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) ||
-            dateOfBirth.isAfter(today) || skillLevel !in SkillLevel.entries.map { it.name }
-        ) throw RequestRejected(reason)
+        contact.validate(reason)
+        emergencyContact.validate(reason)
+        if (name.isBlank() || dateOfBirth.isAfter(today) || skillLevel !in SkillLevel.entries.map { it.name }) {
+            throw RequestRejected(reason)
+        }
     }
 }
 
@@ -23,7 +47,7 @@ enum class SkillLevel { BEGINNER, INTERMEDIATE, ADVANCED, EXPERT }
 enum class MembershipStatus { ACTIVE, EXPIRED, SUSPENDED }
 enum class OrganizerLevel { EASY, MODERATE, DIFFICULT, VERY_DIFFICULT }
 
-data class Waiver(val accepted: Boolean, val acceptedAt: Instant?, val guardianName: String? = null) {
+data class LiabilityWaiver(val accepted: Boolean, val acceptedAt: Instant?, val guardianName: String? = null) {
     fun validate(dateOfBirth: LocalDate, today: LocalDate) {
         if (dateOfBirth.plusYears(18).isAfter(today)) {
             if (!accepted || guardianName.isNullOrBlank()) throw RequestRejected("guardian consent is incomplete")
@@ -31,7 +55,7 @@ data class Waiver(val accepted: Boolean, val acceptedAt: Instant?, val guardianN
     }
 }
 
-data class Hiker(val id: UUID, val profile: Profile, val accountId: UUID, val waiver: Waiver) {
+data class Hiker(val id: UUID, val profile: Profile, val accountId: UUID, val waiver: LiabilityWaiver) {
     fun updateProfile(updated: Profile, today: LocalDate): Hiker {
         updated.validate(today, "the personal details are invalid")
         if (updated.dateOfBirth.plusYears(18).isAfter(today) && (!waiver.accepted || waiver.guardianName.isNullOrBlank())) {
@@ -60,7 +84,7 @@ data class Certification(val id: UUID, val hikerId: UUID, val details: Certifica
 interface HikerRepository : Repository<Hiker>
 interface MembershipRepository : Repository<Membership>
 interface CertificationRepository : Repository<Certification>
-interface HikerFactory { fun create(profile: Profile, accountId: UUID, waiver: Waiver): Hiker }
+interface HikerFactory { fun create(profile: Profile, accountId: UUID, waiver: LiabilityWaiver): Hiker }
 interface MembershipFactory { fun create(hikerId: UUID, activatedAt: Instant): Membership }
 interface CertificationFactory { fun create(hikerId: UUID, details: CertificationDetails): Certification }
 
@@ -82,7 +106,7 @@ class HikerFacade(
         }
     }
 
-    fun prepareRegistration(profile: Profile, accountId: UUID, waiver: Waiver, today: LocalDate, at: Instant): Registration {
+    fun prepareRegistration(profile: Profile, accountId: UUID, waiver: LiabilityWaiver, today: LocalDate, at: Instant): Registration {
         profile.validate(today, "the registration details are invalid")
         waiver.validate(profile.dateOfBirth, today)
         checkEmailAvailable(profile.email)

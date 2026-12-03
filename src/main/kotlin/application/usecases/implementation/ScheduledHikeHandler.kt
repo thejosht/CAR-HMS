@@ -8,13 +8,17 @@ import application.services.WeatherService
 import application.usecases.CloseHike
 import application.usecases.SendHikeReminder
 import domain.hikemanagement.HikeFacade
+import domain.notifications.Notification
 import domain.notifications.NotificationFacade
 import domain.shared.DomainEventBus
 import domain.shared.RequestRejected
 import java.time.Clock
-import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.Instant
 import java.time.ZoneId
+import java.util.UUID
+
+data class CloseSummary(val closedHikeIds: List<UUID>)
+data class ReminderSummary(val sent: Int, val queued: Int)
 
 class ScheduledHikeHandler(
     private val hikes: HikeFacade,
@@ -31,23 +35,46 @@ class ScheduledHikeHandler(
         ?: throw RequestRejected("an authorized scheduled system task is required")
 
     override fun closeHike(request: CloseHikeRequest) {
+        closeHikeAt(request, clock.instant())
+    }
+
+    private fun closeHikeAt(request: CloseHikeRequest, now: Instant): Boolean {
         val caller = authorizedTask()
-        val change = hikes.prepareClosure(request.hikeId, caller.userId, LocalDateTime.now(clock.withZone(ottawa)), clock.instant()) ?: return
+        val change = hikes.prepareClosure(request.hikeId, caller.userId, now.atZone(ottawa).toLocalDateTime(), now) ?: return false
         hikes.save(change)
         change.events.forEach(events::publish)
+        return true
+    }
+
+    fun closeExpiredHikes(now: Instant = clock.instant()): CloseSummary {
+        authorizedTask()
+        val candidates = hikes.findOpenOrFullWithDeadlineReached(now.atZone(ottawa).toLocalDateTime())
+        val closed = candidates.filter { closeHikeAt(CloseHikeRequest(it.id), now) }.map { it.id }
+        return CloseSummary(closed)
     }
 
     override fun sendHikeReminder(request: SendHikeReminderRequest) {
+        sendReminderAt(request, clock.instant())
+    }
+
+    fun sendRemindersForTomorrow(now: Instant = clock.instant()): ReminderSummary {
+        authorizedTask()
+        val tomorrow = now.atZone(ottawa).toLocalDate().plusDays(1)
+        val prepared = hikes.findHikesOnDate(tomorrow).flatMap { sendReminderAt(SendHikeReminderRequest(it.id), now) }
+        return ReminderSummary(prepared.count { it.status == "SENT" }, prepared.count { it.status == "PENDING" })
+    }
+
+    private fun sendReminderAt(request: SendHikeReminderRequest, now: Instant): List<Notification> {
         authorizedTask()
         val hike = hikes.requireHike(request.hikeId)
-        if (hike.status in setOf("CANCELLED", "FINISHED")) return
+        if (hike.status in setOf("CANCELLED", "FINISHED")) return emptyList()
         val date = hike.details.startsAt.toLocalDate()
-        if (LocalDate.now(clock.withZone(ottawa)) != date.minusDays(1)) {
+        if (now.atZone(ottawa).toLocalDate() != date.minusDays(1)) {
             throw RequestRejected("reminders are sent the day before the hike")
         }
         val recipients = hikes.registrations(hike.id).filter { it.status == "CONFIRMED" }
             .map { it.hikerId }.distinct().filterNot { notifications.hasReminder(hike.id, it) }
-        if (recipients.isEmpty()) return
+        if (recipients.isEmpty()) return emptyList()
         val forecast = try { weather.forecast(hike.trailId, date) } catch (_: ExternalServiceUnavailable) { null }
         val warning = forecast?.let { text ->
             listOf("rain", "snow").filter { Regex("\\b$it\\b", RegexOption.IGNORE_CASE).containsMatchIn(text) }
@@ -55,6 +82,6 @@ class ScheduledHikeHandler(
         }
         val body = "${hike.details.title}: $date at ${hike.details.startsAt.toLocalTime()}. Trail: ${hike.trailName}. Meeting point: ${hike.meetingPoint}." +
             (warning?.let { " Weather warning: $it expected." } ?: "")
-        recipients.forEach { messages.send(it, hike, "HIKE_REMINDER", "Reminder: ${hike.details.title}", body, warning) }
+        return recipients.map { messages.send(it, hike, "HIKE_REMINDER", "Reminder: ${hike.details.title}", body, warning, now) }
     }
 }

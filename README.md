@@ -10,7 +10,7 @@ The domain structure is in [`src/main/kotlin/domain`](src/main/kotlin/domain). A
 
 ## Application commands
 
-The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). Implementations are in `application/usecases/implementation`. All listed commands are implemented. The first test run is preserved from before implementation started.
+The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). Implementations are in `application/usecases/implementation`. The `CarHmsFacade` application class delegates to command handlers and subdomain facades. All listed commands are implemented. The first test run is preserved from before implementation started.
 
 | Use case | Commands |
 | --- | --- |
@@ -45,7 +45,9 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 ./gradlew test
 ```
 
-The 11 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 186 scenarios, including outline examples. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+The 12 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 193 scenarios, including outline examples. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+
+`closeExpiredHikes(now)` and `sendRemindersForTomorrow(now)` process batches for an authorized system task and return summaries. Their `now` argument is an `Instant`; when omitted, it comes from the injected clock. The individual `closeHike` and `sendHikeReminder` commands remain available.
 
 Scheduled tasks use Ottawa calendar dates. Repeated closure creates no duplicate history, and repeated reminders do not create duplicate sent or pending notifications.
 

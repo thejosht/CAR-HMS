@@ -2,7 +2,7 @@ package contracts
 
 import application.dtos.queries.*
 import application.services.*
-import application.usecases.implementation.CarHmsCommands
+import application.usecases.implementation.CarHmsFacade
 import domain.hikemanagement.*
 import domain.hikermanagement.*
 import domain.identityandaccess.*
@@ -29,7 +29,7 @@ class ContractWorld {
     val weather = StubWeatherService()
     val ncc = StubNccTrailService()
     val clock = TestClock()
-    val commands = CarHmsCommands(
+    val commands = CarHmsFacade(
         HikerFacade(hikers, memberships, certifications, StubHikerFactory(), StubMembershipFactory(), StubCertificationFactory()),
         HikeFacade(hikes, signUps, StubHikeFactory(), StubSignUpFactory()),
         IdentityFacade(accounts, invitations, StubAccountFactory()),
@@ -71,8 +71,9 @@ class ContractWorld {
     )
     fun seedHiker(name: String = "Alex", status: String = "ACTIVE"): Hiker {
         val previous = hikers.findById(id(name))
-        val p = profileFrom(registration).copy(name = "$name Martin", email = "${name.lowercase()}@example.com")
-        val h = previous ?: Hiker(id(name), p, id("account-$name"), Waiver(true, clock.instant()))
+        val original = profileFrom(registration)
+        val p = original.copy(name = "$name Martin", contact = original.contact.copy(email = "${name.lowercase()}@example.com"))
+        val h = previous ?: Hiker(id(name), p, id("account-$name"), LiabilityWaiver(true, clock.instant()))
         hikers.save(h)
         if (memberships.all().none { it.hikerId == h.id }) memberships.save(Membership(id("membership-$name"), h.id, status, clock.instant()))
         if (accounts.all().none { it.hikerId == h.id }) accounts.save(UserAccount(h.accountId, h.id, h.profile.email, "test-hash", setOf("HIKER")))

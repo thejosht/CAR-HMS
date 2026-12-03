@@ -2,7 +2,7 @@
 
 The initial setup contained executable steps for all 11 contract files. Its local run compiled and reached all 154 scenarios. Each scenario failed at its unfinished application command, rather than at a missing step or a fixture error.
 
-All commands are implemented. All 186 scenarios pass locally and on GitHub, covering the original contracts and additional boundary cases.
+All commands are implemented. All 193 scenarios pass locally, covering the original contracts and additional boundary cases. The previous hosted run passed 186 scenarios; the added batch checks are being verified on GitHub.
 
 ## Hiker checks
 
@@ -34,11 +34,17 @@ Creation requires a certificate valid on the hike date and an open trail that pe
 
 These contracts also check that refused requests leave stored data unchanged and that aggregate references contain the correct registration IDs.
 
+## Model and application structure
+
+CarHmsFacade keeps the application entry point used in the design. Profile contains ContactInfo and EmergencyContact value objects. LiabilityWaiver records acceptance and guardian details. The existing request DTOs and validation rules are unchanged.
+
 ## Scheduled tasks
 
 Only an authenticated system task may close registrations or send reminders. Closure starts at the deadline, preserves registrations and queue order, and emits HikeClosed once. Repeating it leaves closed or terminal hikes unchanged.
 
 Reminders use the previous calendar date in Ottawa, including daylight saving changes. Only confirmed participants are included, even when registrations are closed. Cancelled and finished hikes receive no reminder. A missing or unavailable forecast leaves out the weather warning. Email outages retain pending notifications. A stored sent or pending reminder prevents a duplicate for that hike and participant; delivering pending messages later belongs to the email adapter.
+
+The batch operations closeExpiredHikes(now) and sendRemindersForTomorrow(now) select eligible hikes through HikeFacade and reuse the individual command logic. The supplied Instant is used consistently for Ottawa dates, lifecycle records, notifications and events. Closure returns the IDs changed; reminders return delivered and pending counts. Repeated batches return empty summaries when no further work is needed. Authorization is checked even when there are no eligible hikes.
 
 The notification changes emit NotificationSent or NotificationQueued. The tests check that reminder delivery does not change hikes or registrations.
 
