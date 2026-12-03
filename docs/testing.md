@@ -41,4 +41,6 @@ The **Domain contracts** workflow is triggered manually. It runs `./gradlew test
 - [Initial run](https://github.com/thejosht/CAR-HMS/actions/runs/47003995731), December 2, 2026: compilation succeeded, then all 154 scenarios failed at their unfinished command methods. The reports were saved successfully.
 - [Hiker implementation run](https://github.com/thejosht/CAR-HMS/actions/runs/47006124556), December 2, 2026: all 59 hiker scenarios passed. The remaining 110 scenarios failed at unfinished hike commands.
 
+- [Hike implementation run](https://github.com/thejosht/CAR-HMS/actions/runs/47011206080), December 2, 2026: all 158 implemented scenarios passed. The remaining 20 failed at unfinished closure and reminder commands.
+
 A passing run will be linked once all command implementations meet their contracts.
