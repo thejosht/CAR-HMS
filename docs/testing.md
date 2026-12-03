@@ -2,7 +2,7 @@
 
 The initial setup contained executable steps for all 11 contract files. Its local run compiled and reached all 154 scenarios. Each scenario failed at its unfinished application command, rather than at a missing step or a fixture error.
 
-Hiker management, hike creation, sign-ups, cancellations and browsing are implemented. There are 158 passing scenarios. The remaining 20 still fail at unfinished closure and reminder commands.
+All commands are implemented. The local suite contains 186 scenarios, covering the original contracts and additional boundary cases.
 
 ## Hiker checks
 
@@ -33,6 +33,14 @@ Creation requires a certificate valid on the hike date and an open trail that pe
 | Notification delivered or retained | NotificationSent or NotificationQueued |
 
 These contracts also check that refused requests leave stored data unchanged and that aggregate references contain the correct registration IDs.
+
+## Scheduled tasks
+
+Only an authenticated system task may close registrations or send reminders. Closure starts at the deadline, preserves registrations and queue order, and emits HikeClosed once. Repeating it leaves closed or terminal hikes unchanged.
+
+Reminders use the previous calendar date in Ottawa, including daylight saving changes. Only confirmed participants are included, even when registrations are closed. Cancelled and finished hikes receive no reminder. A missing or unavailable forecast leaves out the weather warning. Email outages retain pending notifications. A stored sent or pending reminder prevents a duplicate for that hike and participant; delivering pending messages later belongs to the email adapter.
+
+The notification changes emit NotificationSent or NotificationQueued. The tests check that reminder delivery does not change hikes or registrations.
 
 ## GitHub Actions
 

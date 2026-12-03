@@ -47,10 +47,12 @@ class RecordingEventBus : DomainEventBus {
     override fun publish(event: DomainEvent) { published.add(event) }
 }
 class StubWeatherService : WeatherService {
+    var available = true
     var forecast: String? = "clear"
     val requests = mutableListOf<Pair<String, LocalDate>>()
     override fun forecast(trailId: String, date: LocalDate): String? {
         requests.add(trailId to date)
+        if (!available) throw ExternalServiceUnavailable("Weather")
         return forecast
     }
 }

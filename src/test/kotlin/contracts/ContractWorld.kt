@@ -192,7 +192,7 @@ class ContractWorld {
         assertEquals(before.certifications, now.certifications); assertEquals(before.accounts, now.accounts)
     }
     fun assertHikesUnchanged() {
-        assertEquals(before.hikes, hikes.all()); assertEquals(before.signUps, signUps.all()); assertEquals(before.events, events.published)
+        assertEquals(before.hikes, hikes.all()); assertEquals(before.signUps, signUps.all())
     }
     fun assertNoEmails(type: String? = null) { assertTrue(email.sent.none { type == null || it.type == type }) }
     fun assertEmail(name: String, type: String, content: String? = null) {

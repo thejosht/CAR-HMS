@@ -10,7 +10,7 @@ The domain structure is in [`src/main/kotlin/domain`](src/main/kotlin/domain). A
 
 ## Application commands
 
-The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). Implementations are in `application/usecases/implementation`. Only scheduled closure and reminders are still unfinished. The first test run is preserved from before implementation started.
+The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). Implementations are in `application/usecases/implementation`. All listed commands are implemented. The first test run is preserved from before implementation started.
 
 | Use case | Commands |
 | --- | --- |
@@ -45,7 +45,9 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 ./gradlew test
 ```
 
-The 11 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 178 scenarios, including outline examples. There are 158 passing scenarios; the remaining 20 cover scheduled closure and reminders. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+The 11 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 186 scenarios, including outline examples. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+
+Scheduled tasks use Ottawa calendar dates. Repeated closure creates no duplicate history, and repeated reminders do not create duplicate sent or pending notifications.
 
 Reports are written to `build/reports/cucumber/contracts.html` and `build/reports/tests/test/index.html`.
 

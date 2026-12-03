@@ -18,7 +18,7 @@ import java.time.*
 class ContractSteps {
     private val w = ContractWorld()
 
-    @After("@createHike or @signUpForHike or @cancelSignUp or @cancelHike or @browseHike")
+    @After("@createHike or @signUpForHike or @cancelSignUp or @cancelHike or @browseHike or @closeHike or @sendHikeReminder")
     fun checkHikeChangesAndEvents(scenario: Scenario) {
         if (scenario.isFailed || !w.called) return
         if (w.rejection != null) {
@@ -34,6 +34,7 @@ class ContractSteps {
                 "FULL" -> "HikeFull"
                 "OPEN" -> "HikeReopened"
                 "CANCELLED" -> "HikeCancelled"
+                "CLOSED" -> "HikeClosed"
                 else -> error("Unexpected status change: ${hike.status}")
             } to hike.id)
             else if (old.signUpIds != hike.signUpIds) expected.add("HikeRegistrationAdded" to hike.id)
@@ -69,6 +70,39 @@ class ContractSteps {
         assertEquals(expected.size, w.events.published.size)
         assertTrue(w.events.published.all { it.at == w.clock.instant() })
         if ("@browseHike" in scenario.sourceTagNames) w.assertUnchanged()
+    }
+
+    @When("the closure task runs twice")
+    fun closeTwice() {
+        w.invoke { repeat(2) { w.commands.closeHike(CloseHikeRequest(w.id(w.currentHike))) } }
+    }
+
+    @Then("the closure is recorded once")
+    fun closureRecordedOnce() {
+        w.successful()
+        assertEquals(1, w.hike().history.count { it.status == "CLOSED" })
+        assertEquals(1, w.events.published.count { it.name == "HikeClosed" })
+    }
+
+    @When("the reminder task runs twice")
+    fun remindTwice() {
+        w.invoke { repeat(2) { w.commands.sendHikeReminder(SendHikeReminderRequest(w.id(w.currentHike))) } }
+    }
+
+    @Given("the weather service throws an unavailable error")
+    fun weatherServiceThrows() { w.weather.available = false }
+
+    @Given("the system clock uses UTC")
+    fun systemClockUsesUtc() { w.clock.localZone = ZoneId.of("UTC") }
+
+    @Then("one reminder per confirmed participant is pending")
+    fun remindersArePending() {
+        w.successful()
+        val pending = w.notifications.all().filter { it.type == "HIKE_REMINDER" }
+        assertEquals(w.registrations("CONFIRMED").map { it.hikerId }.toSet(), pending.map { it.recipientId }.toSet())
+        assertEquals(w.registrations("CONFIRMED").size, pending.size)
+        assertTrue(pending.all { it.status == "PENDING" && it.sentAt == null })
+        assertTrue(w.email.sent.isEmpty())
     }
 
     @Given("trail {string} opens on {string} and closes on {string}")

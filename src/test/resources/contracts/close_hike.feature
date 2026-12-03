@@ -55,3 +55,12 @@ Feature: Close registrations at the deadline
     And the requested hike does not exist
     When closeHike is called with the request
     Then the request is refused without creating or changing any hike
+
+  Scenario: Repeated closure does not duplicate its event or history
+    Given the caller is the authorized scheduled system task
+    And the current Ottawa time is "2026-10-28T10:00"
+    And the hike status is "FULL"
+    When the closure task runs twice
+    Then the hike status becomes "CLOSED"
+    And the closure is recorded once
+    And existing registrations and waiting-list order are retained

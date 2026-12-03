@@ -72,3 +72,43 @@ Feature: Send reminders one day before a hike
     Given the requested hike does not exist
     When sendHikeReminder is called with the request
     Then the request is refused without sending email
+
+  Scenario: Repeated reminders are not delivered twice
+    When the reminder task runs twice
+    Then an email is sent to each confirmed participant
+    And no reminder is sent to waitlisted or cancelled registrations
+
+  Scenario: Email outage retains one pending reminder per participant
+    Given the email service is unavailable
+    When the reminder task runs twice
+    Then one reminder per confirmed participant is pending
+    And no registration or hike status is changed
+
+  Scenario: Weather service errors do not prevent reminders
+    Given the weather service throws an unavailable error
+    When sendHikeReminder is called with the request
+    Then each confirmed participant receives the reminder with the hike details
+    And the reminder contains no invented weather warning
+
+  Scenario Outline: Use the previous Ottawa calendar date regardless of clock zone
+    Given hike "hike-1" starts at "<start>"
+    And the current Ottawa time is "<now>"
+    And the system clock uses UTC
+    When sendHikeReminder is called with the request
+    Then an email is sent to each confirmed participant
+    And each email gives the hike date, start time, trail and meeting point
+
+    Examples:
+      | start            | now              |
+      | 2026-10-31T10:00 | 2026-10-30T23:59 |
+      | 2026-11-02T10:00 | 2026-11-01T00:30 |
+
+  Scenario: Closed registrations still receive participation reminders
+    Given the hike status is "CLOSED"
+    When sendHikeReminder is called with the request
+    Then an email is sent to each confirmed participant
+
+  Scenario: Include both rain and snow when both are forecast
+    Given the forecast for the hike date at the trail meeting point predicts "rain and snow"
+    When sendHikeReminder is called with the request
+    Then each confirmed participant receives the reminder with a "rain and snow" warning

@@ -145,6 +145,14 @@ class HikeFacade(
         return Change(hike, cancelled, emitted)
     }
 
+    fun prepareClosure(hikeId: UUID, actorId: UUID, now: LocalDateTime, at: Instant): Change? {
+        val hike = requireHike(hikeId)
+        if (hike.status in setOf("CLOSED", "CANCELLED", "FINISHED")) return null
+        if (now.isBefore(hike.details.registrationDeadline)) throw RequestRejected("the registration deadline has not been reached")
+        val closed = hike.changeStatus("CLOSED", actorId, "SYSTEM_TASK", at)
+        return Change(closed, emptyList(), listOf(DomainEvent("HikeClosed", hikeId, at)))
+    }
+
     fun save(change: Change) {
         change.registrations.forEach(signUps::save)
         hikes.save(change.hike)

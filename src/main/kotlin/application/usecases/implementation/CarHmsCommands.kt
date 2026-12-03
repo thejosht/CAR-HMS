@@ -33,6 +33,7 @@ class CarHmsCommands(
     private val creation = CreateHikeHandler(hikes, hikers, trails, ncc, sessions, clock, events)
     private val registrations = HikeRegistrationHandler(hikes, hikers, sessions, clock, events, messages)
     private val cancellations = CancelHikeHandler(hikes, sessions, clock, events, messages)
+    private val scheduled = ScheduledHikeHandler(hikes, notifications, sessions, clock, weather, events, messages)
     private val browsing = BrowseHikeHandler(hikes, hikers, sessions, clock)
 
     override fun registerHiker(request: RegisterHikerRequest): UUID = registration.registerHiker(request)
@@ -43,7 +44,7 @@ class CarHmsCommands(
     override fun cancelSignUp(request: CancelSignUpRequest) = registrations.cancelSignUp(request)
     override fun createHike(request: CreateHikeRequest): UUID = creation.createHike(request)
     override fun cancelHike(request: CancelHikeRequest) = cancellations.cancelHike(request)
-    override fun closeHike(request: CloseHikeRequest): Unit = TODO("closeHike")
-    override fun sendHikeReminder(request: SendHikeReminderRequest): Unit = TODO("sendHikeReminder")
+    override fun closeHike(request: CloseHikeRequest) = scheduled.closeHike(request)
+    override fun sendHikeReminder(request: SendHikeReminderRequest) = scheduled.sendHikeReminder(request)
     override fun browseHike(request: BrowseHikeRequest): List<HikeSummary> = browsing.browseHike(request)
 }
