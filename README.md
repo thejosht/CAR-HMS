@@ -6,11 +6,11 @@ The code is written in Kotlin.
 
 ## Repository structure
 
-The domain structure is in [`src/main/kotlin/domain`](src/main/kotlin/domain). Each subdomain has its own README. The four use cases below have interfaces, request DTOs and initial Cucumber contracts. The remaining use cases will be added in later commits.
+The domain structure is in [`src/main/kotlin/domain`](src/main/kotlin/domain). Application interfaces and request DTOs are under `application`. The test fixtures and Cucumber steps are in [`src/test/kotlin/contracts`](src/test/kotlin/contracts).
 
 ## Application commands
 
-The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). They declare the commands but do not implement them yet.
+The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). The command bodies in `application/usecases/implementation` are still empty. The first test run records the expected failures before those commands are implemented.
 
 | Use case | Commands |
 | --- | --- |
@@ -18,6 +18,11 @@ The interfaces are in [`application/usecases`](src/main/kotlin/application/useca
 | Update Hiker | `updateHiker`, `changeMembershipStatus`, `recordOrganizerCertification` |
 | Sign Up for Hike | `signUpForHike` |
 | Cancel Sign Up | `cancelSignUp` |
+| Create Hike | `createHike` |
+| Cancel Hike | `cancelHike` |
+| Close Hike | `closeHike` |
+| Send Hike Reminder | `sendHikeReminder` |
+| Browse Hike | `browseHike` |
 
 Request DTOs are in [`application/dtos/queries`](src/main/kotlin/application/dtos/queries). IDs use `UUID`, and dates without a time use `LocalDate`. A successful registration returns the new hiker ID. Signing up for a hike returns the registration ID, whether the registration is confirmed or on the waiting list.
 
@@ -25,11 +30,26 @@ Hiker and administrator IDs used to identify the caller must come from the authe
 
 Levels and membership status are request strings that the command implementation must validate. Skill levels are `BEGINNER`, `INTERMEDIATE`, `ADVANCED` and `EXPERT`. Membership status is `ACTIVE`, `EXPIRED` or `SUSPENDED`. Organizer levels use trail difficulty: `EASY`, `MODERATE`, `DIFFICULT` and `VERY_DIFFICULT`.
 
-## Initial contracts
+## Running the contracts
 
-The six feature files in [`src/test/resources/contracts`](src/test/resources/contracts) describe the expected results of the six application commands. They cover successful requests, validation, authorization, registration deadlines and waiting lists. Dates and times are fixed so the scenarios do not depend on the day they are checked.
+Install JDK 21, then run:
 
-These are contract specifications, not automated tests of a working application yet. They still need step definitions, command implementations and a Cucumber test runner before they can be executed against the system.
+```sh
+./gradlew test
+```
+
+The wrapper downloads Gradle on the first run. If your terminal uses another Java version, set `JAVA_HOME` to JDK 21. On macOS:
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+./gradlew test
+```
+
+The 11 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 154 scenarios, including outline examples. They cover successful requests, validation, permissions, deadlines, waiting lists and reminders. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+
+Reports are written to `build/reports/cucumber/contracts.html` and `build/reports/tests/test/index.html`.
+
+The **Domain contracts** workflow runs manually from the repository's Actions tab. It has a 15-minute timeout and saves the test reports even when tests fail. See [test progress](docs/testing.md) for the recorded runs.
 
 ## Working in the repository
 
@@ -42,4 +62,4 @@ git clone https://github.com/thejosht/CAR-HMS.git
 cd CAR-HMS
 ```
 
-There is no build configuration or runnable application yet.
+The current setup runs domain contracts. It does not include a web interface or a server.
