@@ -6,6 +6,8 @@ import domain.hikemanagement.*
 import domain.hikermanagement.*
 import domain.identityandaccess.*
 import domain.shared.RequestRejected
+import io.cucumber.java.After
+import io.cucumber.java.Scenario
 import io.cucumber.datatable.DataTable
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.When
@@ -15,6 +17,87 @@ import java.time.*
 
 class ContractSteps {
     private val w = ContractWorld()
+
+    @After("@registerHiker or @updateHiker or @changeMembershipStatus or @recordOrganizerCertification")
+    fun checkHikerChangesAndEvents(scenario: Scenario) {
+        if (scenario.isFailed || !w.called) return
+        if (w.rejection != null) {
+            w.assertUnchanged()
+            return
+        }
+
+        val expected = mutableSetOf<Pair<String, java.util.UUID>>()
+        val after = w.snapshot()
+        if ("@registerHiker" in scenario.sourceTagNames) {
+            val hiker = w.newHiker()
+            val account = after.accounts.single { it.hikerId == hiker.id }
+            val membership = after.memberships.single { it.hikerId == hiker.id }
+            val invitation = after.invitations.single { it.usedBy == account.id }
+            assertEquals(hiker.accountId, account.id)
+            assertNotEquals(w.registration.getValue("password"), account.passwordHash)
+            assertTrue(account.passwordHash.isNotBlank())
+            expected.add("HikerRegistered" to hiker.id)
+            expected.add("MembershipActivated" to membership.id)
+            expected.add("UserAccountCreated" to account.id)
+            expected.add("InvitationCodeUsed" to invitation.id)
+        }
+        if ("@updateHiker" in scenario.sourceTagNames) {
+            after.hikers.filter { h -> w.before.hikers.single { it.id == h.id } != h }
+                .forEach { expected.add("HikerUpdated" to it.id) }
+            after.accounts.filter { a -> w.before.accounts.single { it.id == a.id }.email != a.email }
+                .forEach { expected.add("UserAccountEmailChanged" to it.id) }
+        }
+        if ("@changeMembershipStatus" in scenario.sourceTagNames) {
+            after.memberships.filter { m -> w.before.memberships.single { it.id == m.id }.status != m.status }
+                .forEach { expected.add("MembershipStatusChanged" to it.id) }
+        }
+        if ("@recordOrganizerCertification" in scenario.sourceTagNames) {
+            after.certifications.filter { c -> w.before.certifications.none { it.id == c.id } }
+                .forEach { expected.add("CertificationRecorded" to it.id) }
+            after.accounts.filter { a -> "ORGANIZER" !in w.before.accounts.single { it.id == a.id }.roles && "ORGANIZER" in a.roles }
+                .forEach { expected.add("OrganizerApproved" to it.id) }
+        }
+        val published = w.events.published
+        assertEquals(expected, published.map { it.name to it.aggregateId }.toSet())
+        assertEquals(expected.size, published.size, "A state change must not publish duplicate events")
+        assertTrue(published.all { it.at == w.clock.instant() })
+        assertTrue(published.none { it.details.values.contains(w.registration.getValue("password")) })
+    }
+
+    @Given("Alex submits the currently stored personal details")
+    fun alexSubmitsTheStoredProfile() {
+        val p = w.hiker().profile
+        w.profile.putAll(mapOf(
+            "name" to p.name, "email" to p.email, "phone" to p.phone, "address" to p.address,
+            "dateOfBirth" to p.dateOfBirth.toString(), "emergencyContactName" to p.emergencyContactName,
+            "emergencyContactPhone" to p.emergencyContactPhone, "skillLevel" to p.skillLevel,
+        ))
+    }
+
+    @Then("Alex's account email matches the submitted profile email")
+    fun alexAccountEmailMatchesTheProfile() {
+        assertEquals(w.profile.getValue("email"), w.accounts.findById(w.hiker().accountId)!!.email)
+    }
+
+    @Then("no domain event is published")
+    fun noDomainEventIsPublished() {
+        assertTrue(w.events.published.isEmpty())
+    }
+
+    @When("changeMembershipStatus is called for Alex using another administrator's ID")
+    fun membershipChangeUsesAnotherAdministratorId() {
+        w.invoke { w.commands.changeMembershipStatus(ChangeMembershipStatusRequest(w.id("another-administrator"), w.id("Alex"), "SUSPENDED")) }
+    }
+
+    @When("recordOrganizerCertification is called for Alex using another administrator's ID")
+    fun certificationUsesAnotherAdministratorId() {
+        w.invoke { w.commands.recordOrganizerCertification(w.certificationRequest(w.id("Alex")).copy(administratorId = w.id("another-administrator"))) }
+    }
+
+    @Then("the request is refused because the administrator ID does not match the authenticated caller")
+    fun administratorIdentityMustMatchTheSession() {
+        w.refused("the administrator ID does not match the authenticated caller")
+    }
 
     @Given("hike {string} starts at {string}")
     fun hikeStartsAt(p0: String, p1: String) {

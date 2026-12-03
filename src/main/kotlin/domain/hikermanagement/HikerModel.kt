@@ -1,6 +1,7 @@
 package domain.hikermanagement
 
 import domain.shared.Repository
+import domain.shared.RequestRejected
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -9,11 +10,51 @@ data class Profile(
     val name: String, val email: String, val phone: String, val address: String,
     val dateOfBirth: LocalDate, val emergencyContactName: String,
     val emergencyContactPhone: String, val skillLevel: String,
-)
-data class Waiver(val accepted: Boolean, val acceptedAt: Instant?, val guardianName: String? = null)
-data class Hiker(val id: UUID, val profile: Profile, val accountId: UUID, val waiver: Waiver)
-data class Membership(val id: UUID, val hikerId: UUID, val status: String, val activatedAt: Instant)
-data class CertificationDetails(val number: String, val issuedOn: LocalDate, val expiresOn: LocalDate, val organizerLevel: String)
+) {
+    fun validate(today: LocalDate, reason: String) {
+        val required = listOf(name, email, phone, address, emergencyContactName, emergencyContactPhone)
+        if (required.any(String::isBlank) || !email.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) ||
+            dateOfBirth.isAfter(today) || skillLevel !in SkillLevel.entries.map { it.name }
+        ) throw RequestRejected(reason)
+    }
+}
+
+enum class SkillLevel { BEGINNER, INTERMEDIATE, ADVANCED, EXPERT }
+enum class MembershipStatus { ACTIVE, EXPIRED, SUSPENDED }
+enum class OrganizerLevel { EASY, MODERATE, DIFFICULT, VERY_DIFFICULT }
+
+data class Waiver(val accepted: Boolean, val acceptedAt: Instant?, val guardianName: String? = null) {
+    fun validate(dateOfBirth: LocalDate, today: LocalDate) {
+        if (dateOfBirth.plusYears(18).isAfter(today)) {
+            if (!accepted || guardianName.isNullOrBlank()) throw RequestRejected("guardian consent is incomplete")
+        } else if (!accepted) throw RequestRejected("the waiver has not been accepted")
+    }
+}
+
+data class Hiker(val id: UUID, val profile: Profile, val accountId: UUID, val waiver: Waiver) {
+    fun updateProfile(updated: Profile, today: LocalDate): Hiker {
+        updated.validate(today, "the personal details are invalid")
+        if (updated.dateOfBirth.plusYears(18).isAfter(today) && (!waiver.accepted || waiver.guardianName.isNullOrBlank())) {
+            throw RequestRejected("the personal details are invalid")
+        }
+        return copy(profile = updated)
+    }
+}
+
+data class Membership(val id: UUID, val hikerId: UUID, val status: String, val activatedAt: Instant) {
+    fun changeStatus(updated: String): Membership {
+        if (updated !in MembershipStatus.entries.map { it.name }) throw RequestRejected("the membership status is invalid")
+        return copy(status = updated)
+    }
+}
+
+data class CertificationDetails(val number: String, val issuedOn: LocalDate, val expiresOn: LocalDate, val organizerLevel: String) {
+    fun validate(today: LocalDate) {
+        if (number.isBlank() || issuedOn.isAfter(today) || expiresOn.isBefore(today) ||
+            expiresOn.isBefore(issuedOn) || organizerLevel !in OrganizerLevel.entries.map { it.name }
+        ) throw RequestRejected("the certification details are invalid")
+    }
+}
 data class Certification(val id: UUID, val hikerId: UUID, val details: CertificationDetails)
 
 interface HikerRepository : Repository<Hiker>
@@ -30,4 +71,51 @@ class HikerFacade(
     private val hikerFactory: HikerFactory,
     private val membershipFactory: MembershipFactory,
     private val certificationFactory: CertificationFactory,
-)
+) {
+    data class Registration(val hiker: Hiker, val membership: Membership)
+
+    fun requireHiker(id: UUID): Hiker = hikers.findById(id) ?: throw RequestRejected("the hiker does not exist")
+
+    fun checkEmailAvailable(email: String, except: UUID? = null) {
+        if (hikers.all().any { it.id != except && it.profile.email.equals(email, ignoreCase = true) }) {
+            throw RequestRejected("the email address is already in use")
+        }
+    }
+
+    fun prepareRegistration(profile: Profile, accountId: UUID, waiver: Waiver, today: LocalDate, at: Instant): Registration {
+        profile.validate(today, "the registration details are invalid")
+        waiver.validate(profile.dateOfBirth, today)
+        checkEmailAvailable(profile.email)
+        val hiker = hikerFactory.create(profile, accountId, waiver)
+        return Registration(hiker, membershipFactory.create(hiker.id, at))
+    }
+
+    fun saveRegistration(registration: Registration) {
+        hikers.save(registration.hiker)
+        memberships.save(registration.membership)
+    }
+
+    fun prepareProfileChange(hikerId: UUID, profile: Profile, today: LocalDate): Hiker {
+        val updated = requireHiker(hikerId).updateProfile(profile, today)
+        checkEmailAvailable(profile.email, hikerId)
+        return updated
+    }
+
+    fun saveProfile(hiker: Hiker) { hikers.save(hiker) }
+
+    fun requireMembership(hikerId: UUID): Membership {
+        requireHiker(hikerId)
+        return memberships.all().singleOrNull { it.hikerId == hikerId }
+            ?: throw RequestRejected("the membership does not exist")
+    }
+
+    fun saveMembership(membership: Membership) { memberships.save(membership) }
+
+    fun prepareCertification(hikerId: UUID, details: CertificationDetails, today: LocalDate): Certification {
+        requireHiker(hikerId)
+        details.validate(today)
+        return certificationFactory.create(hikerId, details)
+    }
+
+    fun saveCertification(certification: Certification) { certifications.save(certification) }
+}

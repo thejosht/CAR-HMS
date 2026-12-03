@@ -27,10 +27,13 @@ class CarHmsCommands(
     private val events: DomainEventBus,
 ) : RegisterHiker, UpdateHiker, SignUpForHike, CancelSignUp, CreateHike,
     CancelHike, CloseHike, SendHikeReminder, BrowseHike {
-    override fun registerHiker(request: RegisterHikerRequest): UUID = TODO("registerHiker")
-    override fun updateHiker(request: UpdateHikerRequest): Unit = TODO("updateHiker")
-    override fun changeMembershipStatus(request: ChangeMembershipStatusRequest): Unit = TODO("changeMembershipStatus")
-    override fun recordOrganizerCertification(request: RecordOrganizerCertificationRequest): Unit = TODO("recordOrganizerCertification")
+    private val registration = RegisterHikerHandler(hikers, identity, clock, passwords, events)
+    private val profiles = UpdateHikerHandler(hikers, identity, sessions, clock, events)
+
+    override fun registerHiker(request: RegisterHikerRequest): UUID = registration.registerHiker(request)
+    override fun updateHiker(request: UpdateHikerRequest) = profiles.updateHiker(request)
+    override fun changeMembershipStatus(request: ChangeMembershipStatusRequest) = profiles.changeMembershipStatus(request)
+    override fun recordOrganizerCertification(request: RecordOrganizerCertificationRequest) = profiles.recordOrganizerCertification(request)
     override fun signUpForHike(request: SignUpForHikeRequest): UUID = TODO("signUpForHike")
     override fun cancelSignUp(request: CancelSignUpRequest): Unit = TODO("cancelSignUp")
     override fun createHike(request: CreateHikeRequest): UUID = TODO("createHike")

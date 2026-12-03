@@ -10,7 +10,7 @@ The domain structure is in [`src/main/kotlin/domain`](src/main/kotlin/domain). A
 
 ## Application commands
 
-The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). The command bodies in `application/usecases/implementation` are still empty. The first test run records the expected failures before those commands are implemented.
+The interfaces are in [`application/usecases`](src/main/kotlin/application/usecases). Registration, profile updates, membership changes and organizer certification are implemented in `application/usecases/implementation`. The hike commands are still unfinished. The first test run is preserved from before implementation started.
 
 | Use case | Commands |
 | --- | --- |
@@ -45,7 +45,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 ./gradlew test
 ```
 
-The 11 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 154 scenarios, including outline examples. They cover successful requests, validation, permissions, deadlines, waiting lists and reminders. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+The 11 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 169 scenarios, including outline examples. The 59 hiker scenarios pass; the remaining 110 cover unfinished hike commands. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
 
 Reports are written to `build/reports/cucumber/contracts.html` and `build/reports/tests/test/index.html`.
 

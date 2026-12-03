@@ -2,7 +2,8 @@
 Feature: Record an organizer's certification
 
   Background:
-    Given hiker Alex exists with no organizer certification
+    Given today is "2026-10-18"
+    And hiker Alex exists with no organizer certification
     And the certification details are:
       | field             | value      |
       | certificateNumber | CERT01     |
@@ -48,6 +49,8 @@ Feature: Record an organizer's certification
       | field             | value      |
       | certificateNumber |            |
       | expiresOn         | 2026-09-30 |
+      | expiresOn         | 2026-10-17 |
+      | issuedOn          | 2026-10-19 |
       | organizerLevel    | UNKNOWN    |
 
   Scenario: Refuse an unknown hiker
@@ -56,3 +59,17 @@ Feature: Record an organizer's certification
     When recordOrganizerCertification is called for that ID with these details
     Then the request is refused because the hiker does not exist
     And no certification or organizer approval is recorded
+
+  Scenario: Refuse an administrator identity that does not match the session
+    Given the caller is an authenticated administrator
+    When recordOrganizerCertification is called for Alex using another administrator's ID
+    Then the request is refused because the administrator ID does not match the authenticated caller
+    And no certification or organizer approval is recorded
+
+  Scenario: Accept a certificate on its issue and expiry date
+    Given the caller is an authenticated administrator
+    And the certification field "issuedOn" is "2026-10-18"
+    And the certification field "expiresOn" is "2026-10-18"
+    When recordOrganizerCertification is called for Alex with these details
+    Then Alex has certification "CERT01" issued on "2026-10-18" and expiring on "2026-10-18"
+    And Alex is an approved hiking organizer

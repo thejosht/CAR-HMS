@@ -75,7 +75,7 @@ class StubCertificationFactory : CertificationFactory {
     override fun create(hikerId: UUID, details: CertificationDetails) = Certification(UUID.randomUUID(), hikerId, details)
 }
 class StubAccountFactory : UserAccountFactory {
-    override fun create(hikerId: UUID, email: String, passwordHash: String) = UserAccount(UUID.randomUUID(), hikerId, email, passwordHash, setOf("HIKER"))
+    override fun create(accountId: UUID, hikerId: UUID, email: String, passwordHash: String) = UserAccount(accountId, hikerId, email, passwordHash, setOf("HIKER"))
 }
 class StubHikeFactory : HikeFactory {
     override fun create(details: HikeDetails, trail: Trail, organizerId: UUID) = Hike(

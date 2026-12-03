@@ -47,3 +47,17 @@ Feature: Change a hiker's membership status
     When changeMembershipStatus is called for that ID with status "ACTIVE"
     Then the request is refused because the hiker does not exist
     And no hiker data is changed
+
+  Scenario: Refuse an administrator identity that does not match the session
+    Given the caller is an authenticated administrator
+    When changeMembershipStatus is called for Alex using another administrator's ID
+    Then the request is refused because the administrator ID does not match the authenticated caller
+    And no hiker data is changed
+
+  Scenario: Keeping the same status does not create a change event
+    Given the caller is an authenticated administrator
+    And Alex's membership status is "ACTIVE"
+    When changeMembershipStatus is called for Alex with status "ACTIVE"
+    Then Alex's membership status is "ACTIVE"
+    And no hiker data is changed
+    And no domain event is published

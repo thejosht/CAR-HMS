@@ -68,6 +68,8 @@ Feature: Register a hiker
     Examples:
       | field                 | value      |
       | name                  |            |
+      | phone                 |            |
+      | address               |            |
       | email                 | not-email  |
       | password              |            |
       | emergencyContactName  |            |
@@ -95,3 +97,11 @@ Feature: Register a hiker
       | accepted | name        |
       | false    | Amal Martin |
       | true     |             |
+
+  Scenario: Refuse an email address already used with different capitalization
+    Given another hiker uses "ALEX@example.com"
+    And Alex accepts the liability waiver
+    When registerHiker is called with Alex's details and code "JOIN01"
+    Then the request is refused because the email address is already in use
+    And no hiker is created or changed
+    And invitation code "JOIN01" remains unused

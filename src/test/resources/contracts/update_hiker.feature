@@ -10,6 +10,7 @@ Feature: Update a hiker's personal details
     And Alex submits valid personal details with an unused email address
     When updateHiker is called for Alex
     Then Alex's profile matches the submitted details
+    And Alex's account email matches the submitted profile email
     And Alex's membership status and organizer certification are unchanged
 
   Scenario: Refuse a change to another hiker's profile
@@ -52,6 +53,9 @@ Feature: Update a hiker's personal details
     Examples:
       | field                 | value      |
       | name                  |            |
+      | phone                 |            |
+      | address               |            |
+      | emergencyContactName  |            |
       | email                 | not-email  |
       | emergencyContactPhone |            |
       | dateOfBirth           | 2026-10-19 |
@@ -63,3 +67,28 @@ Feature: Update a hiker's personal details
     When updateHiker is called for that ID
     Then the request is refused because the hiker does not exist
     And no hiker data is changed
+
+  Scenario: Submitting the same profile does not create a change event
+    Given Alex is authenticated
+    And Alex submits the currently stored personal details
+    When updateHiker is called for Alex
+    Then Alex's profile matches the submitted details
+    And no hiker data is changed
+    And no domain event is published
+
+  Scenario: Refuse an email already used with different capitalization
+    Given Alex is authenticated
+    And hiker Sam uses "SAM@example.com"
+    And Alex submits "sam@example.com" as the new email address
+    When updateHiker is called for Alex
+    Then the request is refused because the email address is already in use
+    And Alex's previous profile is unchanged
+
+  Scenario: A date correction cannot bypass guardian consent
+    Given today is "2026-10-18"
+    And Alex is authenticated
+    And Alex submits otherwise valid personal details
+    And the profile field "dateOfBirth" is "2008-10-19"
+    When updateHiker is called for Alex
+    Then the request is refused because the personal details are invalid
+    And Alex's previous profile is unchanged
