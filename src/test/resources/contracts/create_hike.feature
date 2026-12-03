@@ -110,3 +110,32 @@ Feature: Create a hike
     When createHike is called with the request
     Then the request is refused without creating a hike
     And unrelated system functions remain available
+
+  Scenario: Accept a trail on its opening and closing date
+    Given trail "trail-1" opens on "2026-10-31" and closes on "2026-10-31"
+    When createHike is called with the request
+    Then a unique hike UUID is returned
+
+  Scenario: Refuse a hike whose registration deadline has already been reached
+    Given the current Ottawa time is "2026-10-28T10:00"
+    When createHike is called with the request
+    Then the request is refused with a validation error
+    And no hike is created
+
+  Scenario: Cached information cannot override a missing trail in a working NCC service
+    Given stored NCC information for "trail-1" includes its hiking permission, difficulty and opening season
+    And trail "trail-1" is "absent from the NCC trail information"
+    When createHike is called with the request
+    Then the request is refused without creating a hike
+
+  Scenario: Refuse cached information that is outside the opening season
+    Given trail "trail-1" opens on "2026-01-01" and closes on "2026-10-30"
+    And stored NCC information for "trail-1" includes its hiking permission, difficulty and opening season
+    And the NCC service is unavailable
+    When createHike is called with the request
+    Then the request is refused without creating a hike
+
+  Scenario: Refuse a trail response for the wrong identifier
+    Given the returned trail has a different ID from the requested trail
+    When createHike is called with the request
+    Then the request is refused without creating a hike

@@ -10,4 +10,5 @@ interface SessionProvider { fun current(): Session? }
 interface EmailService { fun send(notification: Notification) }
 interface WeatherService { fun forecast(trailId: String, date: LocalDate): String? }
 interface NccTrailService { fun findTrail(trailId: String): Trail? }
+class ExternalServiceUnavailable(service: String) : RuntimeException("$service is unavailable")
 interface PasswordHasher { fun hash(password: String): String }

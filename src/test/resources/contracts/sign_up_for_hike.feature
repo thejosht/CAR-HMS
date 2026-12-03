@@ -148,3 +148,17 @@ Feature: Sign up for a hike
       | record |
       | hiker  |
       | hike   |
+
+  Scenario: A one-person hike becomes full when its only place is taken
+    Given the hike has 0 confirmed registrations and 1 available place
+    When signUpForHike is called by Alex for "Ridge Walk"
+    Then Alex's new registration is "CONFIRMED"
+    And the hike has 1 confirmed registration and no available places
+    And the hike becomes "FULL"
+
+  Scenario: Confirm a place while email delivery is unavailable
+    Given the email service is unavailable
+    When signUpForHike is called by Alex for "Ridge Walk"
+    Then Alex's new registration is "CONFIRMED"
+    And Alex's confirmation email is pending
+    And unrelated system functions remain available

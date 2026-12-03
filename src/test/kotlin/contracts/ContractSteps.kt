@@ -18,6 +18,98 @@ import java.time.*
 class ContractSteps {
     private val w = ContractWorld()
 
+    @After("@createHike or @signUpForHike or @cancelSignUp or @cancelHike or @browseHike")
+    fun checkHikeChangesAndEvents(scenario: Scenario) {
+        if (scenario.isFailed || !w.called) return
+        if (w.rejection != null) {
+            w.assertUnchanged()
+            return
+        }
+        val after = w.snapshot()
+        val expected = mutableSetOf<Pair<String, java.util.UUID>>()
+        for (hike in after.hikes) {
+            val old = w.before.hikes.find { it.id == hike.id }
+            if (old == null) expected.add("HikeCreated" to hike.id)
+            else if (old.status != hike.status) expected.add(when (hike.status) {
+                "FULL" -> "HikeFull"
+                "OPEN" -> "HikeReopened"
+                "CANCELLED" -> "HikeCancelled"
+                else -> error("Unexpected status change: ${hike.status}")
+            } to hike.id)
+            else if (old.signUpIds != hike.signUpIds) expected.add("HikeRegistrationAdded" to hike.id)
+            val registrations = after.signUps.filter { it.hikeId == hike.id }
+            assertEquals(registrations.map { it.id }.toSet(), hike.signUpIds.toSet())
+            assertEquals(hike.signUpIds.size, hike.signUpIds.toSet().size)
+            assertTrue(registrations.count { it.status == "CONFIRMED" } <= hike.details.capacity)
+            val waiting = registrations.filter { it.status == "WAITLISTED" }.sortedBy { it.waitlistPosition }
+            assertEquals((1..waiting.size).toList(), waiting.map { it.waitlistPosition })
+        }
+        for (registration in after.signUps) {
+            val old = w.before.signUps.find { it.id == registration.id }
+            if (old == null) expected.add("SignUpCreated" to registration.id)
+            else {
+                assertEquals(old.registeredAt, registration.registeredAt)
+                if (old.status != registration.status) expected.add(when (registration.status) {
+                    "CANCELLED" -> "SignUpCancelled"
+                    "CONFIRMED" -> "SignUpPromotedFromWaitlist"
+                    else -> error("Unexpected registration change: ${registration.status}")
+                } to registration.id)
+                else if (old.waitlistPosition != registration.waitlistPosition) expected.add("WaitlistPositionChanged" to registration.id)
+            }
+        }
+        val newNotifications = after.notifications.filter { n -> w.before.notifications.none { it.id == n.id } }
+        newNotifications.forEach { notification ->
+            val sent = notification.status == "SENT"
+            expected.add((if (sent) "NotificationSent" else "NotificationQueued") to notification.id)
+            assertEquals(if (sent) w.clock.instant() else null, notification.sentAt)
+            assertEquals(w.clock.instant(), notification.createdAt)
+        }
+        assertEquals(newNotifications.filter { it.status == "SENT" }.map { it.id }.toSet(), w.email.sent.map { it.id }.toSet())
+        assertEquals(expected, w.events.published.map { it.name to it.aggregateId }.toSet())
+        assertEquals(expected.size, w.events.published.size)
+        assertTrue(w.events.published.all { it.at == w.clock.instant() })
+        if ("@browseHike" in scenario.sourceTagNames) w.assertUnchanged()
+    }
+
+    @Given("trail {string} opens on {string} and closes on {string}")
+    fun setTrailOpeningDates(id: String, from: String, to: String) {
+        val trail = w.ncc.trails.getValue(id)
+        w.ncc.trails[id] = trail.copy(opensOn = LocalDate.parse(from), closesOn = LocalDate.parse(to))
+    }
+
+    @Given("the returned trail has a different ID from the requested trail")
+    fun trailResponseHasTheWrongId() {
+        w.ncc.trails["trail-1"] = w.ncc.trails.getValue("trail-1").copy(id = "another-trail")
+    }
+
+    @Given("all waiting registrations have the same registration time")
+    fun waitingRegistrationsHaveTheSameTime() {
+        val at = w.waiting().first().registeredAt
+        w.waiting().forEach { w.signUps.save(it.copy(registeredAt = at)) }
+    }
+
+    @Given("the email service is unavailable")
+    fun emailServiceIsUnavailable() { w.email.available = false }
+
+    @Then("Alex's confirmation email is pending")
+    fun confirmationIsPending() {
+        val pending = w.notifications.all().single { it.recipientId == w.id("Alex") }
+        assertEquals("SIGNUP_CONFIRMATION", pending.type)
+        assertEquals("PENDING", pending.status)
+        assertNull(pending.sentAt)
+        assertTrue(w.email.sent.isEmpty())
+    }
+
+    @Given("one previous registration for this hike is already cancelled")
+    fun addPreviouslyCancelledRegistration() { w.addSignUp("former-participant", "CANCELLED") }
+
+    @Then("the previously cancelled registration is unchanged and receives no email")
+    fun previousCancellationIsPreserved() {
+        val old = w.before.signUps.single { it.hikerId == w.id("former-participant") }
+        assertEquals(old, w.signUps.findById(old.id))
+        assertTrue(w.email.sent.none { it.recipientId == old.hikerId })
+    }
+
     @After("@registerHiker or @updateHiker or @changeMembershipStatus or @recordOrganizerCertification")
     fun checkHikerChangesAndEvents(scenario: Scenario) {
         if (scenario.isFailed || !w.called) return
@@ -534,7 +626,7 @@ class ContractSteps {
         w.successful(); val s = w.newRegistration(); assertEquals(w.id("Alex"), s.hikerId); assertEquals(p0, s.status)
     }
 
-    @Then("the hike has {int} confirmed registrations and no available places")
+    @Then("the hike has {int} confirmed registration(s) and no available places")
     fun theHikeHasConfirmedRegistrationsAndNoAvailablePlaces(p0: Int) {
         w.assertCounts(p0, 0)
     }
@@ -656,7 +748,7 @@ class ContractSteps {
 
     @Then("the request is refused because Alex is already registered")
     fun theRequestIsRefusedBecauseAlexIsAlreadyRegistered() {
-        w.refused("Alex is already registered")
+        w.refused("the hiker is already registered")
     }
 
     @Given("Alex has an old {string} registration for {string}")

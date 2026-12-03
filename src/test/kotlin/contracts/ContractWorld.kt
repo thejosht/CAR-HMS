@@ -105,6 +105,7 @@ class ContractWorld {
         currentHike = alias
         hikes.findById(id(alias))?.let { return it }
         val t = seedTrail()
+        seedHiker("organizer-1")
         val details = HikeDetails(alias, "A test hike", LocalDateTime.parse("2026-10-31T10:00"), 120, LocalDateTime.parse("2026-10-28T10:00"), 3)
         return Hike(id(alias), details, t.id, t.name, t.difficulty, t.meetingPoint, id("organizer-1"), "OPEN").also(hikes::save)
     }
@@ -116,12 +117,18 @@ class ContractWorld {
     }
     fun registrations(status: String? = null) = signUps.all().filter { it.hikeId == id(currentHike) && (status == null || it.status == status) }
     fun setConfirmed(count: Int) {
-        signUps.entries.entries.removeIf { it.value.hikeId == id(currentHike) && it.value.status == "CONFIRMED" }
-        repeat(count) { addSignUp("participant-$it", "CONFIRMED") }
+        val current = registrations("CONFIRMED")
+        val remove = current.sortedBy { if (it.id == selectedRegistration) 1 else 0 }
+            .take((current.size - count).coerceAtLeast(0)).map { it.id }.toSet()
+        remove.forEach(signUps.entries::remove)
+        hikes.save(hike().copy(signUpIds = hike().signUpIds.filterNot { it in remove }))
+        while (registrations("CONFIRMED").size < count) {
+            addSignUp("participant-${signUps.all().size}", "CONFIRMED")
+        }
     }
     fun addSignUp(name: String, status: String, position: Int? = null): SignUp {
         seedHiker(name)
-        val at = clock.instant().minusSeconds(3600L + signUps.all().size)
+        val at = clock.instant().minusSeconds(3600L).plusSeconds(signUps.all().size.toLong())
         val s = SignUp(UUID.randomUUID(), id(currentHike), id(name), status, at, position)
         signUps.save(s)
         val h = hike(); hikes.save(h.copy(signUpIds = h.signUpIds + s.id))
@@ -138,7 +145,9 @@ class ContractWorld {
     }
     fun waiting() = registrations("WAITLISTED").sortedBy { it.waitlistPosition }
     fun setWaiting(names: List<String>) {
+        val removed = registrations("WAITLISTED").map { it.id }.toSet()
         signUps.entries.entries.removeIf { it.value.hikeId == id(currentHike) && it.value.status == "WAITLISTED" }
+        hikes.save(hike().copy(signUpIds = hike().signUpIds.filterNot { it in removed }))
         names.forEachIndexed { i, n -> addSignUp(n, "WAITLISTED", i + 1) }
         registrations().find { it.hikerId == id("Alex") }?.let { selectedRegistration = it.id }
     }

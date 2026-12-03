@@ -66,3 +66,12 @@ Feature: Cancel a hike
       | the hike does not exist       |
       | the hike is already CANCELLED |
       | the hike is already FINISHED  |
+
+  Scenario: Leave earlier cancellations unchanged
+    Given "organizer-1" is authenticated
+    And one previous registration for this hike is already cancelled
+    When cancelHike is called with the request
+    Then the hike status becomes "CANCELLED"
+    And every confirmed and waitlisted registration becomes "CANCELLED"
+    And the previously cancelled registration is unchanged and receives no email
+    And no waiting-list promotion occurs

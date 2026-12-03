@@ -2,7 +2,7 @@
 
 The initial setup contained executable steps for all 11 contract files. Its local run compiled and reached all 154 scenarios. Each scenario failed at its unfinished application command, rather than at a missing step or a fixture error.
 
-Registration, profile updates, membership changes and organizer certification are now implemented. All 59 hiker scenarios pass, including the added boundary cases. The other 110 scenarios still fail at unfinished hike commands.
+Hiker management, hike creation, sign-ups, cancellations and browsing are implemented. There are 158 passing scenarios. The remaining 20 still fail at unfinished closure and reminder commands.
 
 ## Hiker checks
 
@@ -16,6 +16,23 @@ Refused hiker requests leave stored records and events unchanged. Email changes 
 | Record certification | CertificationRecorded and, on first approval, OrganizerApproved |
 
 The tests check event names, aggregate IDs and timestamps, and reject duplicate events. Factories and repositories remain interfaces in the domain, with their stub implementations under test sources.
+
+## Hike checks
+
+Sign-ups require active membership and allow difficulty up to one level above the hiker's skill. A cancelled confirmed place goes to the first waiting hiker. Queue positions preserve that order when timestamps are equal. Cancelling a whole hike cancels its active registrations without promoting anyone. Existing registration times are preserved.
+
+Creation requires a certificate valid on the hike date and an open trail that permits hiking. The deadline must be in the future, before the hike starts, and no more than two weeks beforehand. Cached trail information is used only during an NCC outage. An email outage keeps the notification pending without undoing a valid sign-up or cancellation. Browsing changes no stored data.
+
+| Change | Events |
+| --- | --- |
+| Hike created | HikeCreated |
+| Sign-up added | SignUpCreated and HikeRegistrationAdded or HikeFull |
+| Sign-up cancelled or promoted | SignUpCancelled, SignUpPromotedFromWaitlist, and WaitlistPositionChanged where applicable |
+| A full hike reopens | HikeReopened |
+| Whole hike cancelled | HikeCancelled and SignUpCancelled for each affected registration |
+| Notification delivered or retained | NotificationSent or NotificationQueued |
+
+These contracts also check that refused requests leave stored data unchanged and that aggregate references contain the correct registration IDs.
 
 ## GitHub Actions
 

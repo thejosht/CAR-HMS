@@ -108,3 +108,12 @@ Feature: Cancel a hike registration
     When cancelSignUp is called by Alex for that ID
     Then the request is refused because the registration does not exist
     And no registration, waiting order or hike data is changed
+
+  Scenario: Preserve waiting order when registration timestamps are equal
+    Given Alex owns one of the confirmed registrations for "Ridge Walk"
+    And Sam and Taylor are waiting in that order
+    And all waiting registrations have the same registration time
+    When cancelSignUp is called by Alex for Alex's registration
+    Then Sam's registration becomes "CONFIRMED"
+    And Taylor is now first on the waiting list
+    And the hike remains "FULL" with 3 confirmed registrations

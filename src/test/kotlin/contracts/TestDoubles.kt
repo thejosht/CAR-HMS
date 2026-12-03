@@ -36,7 +36,11 @@ class StubSessionProvider : SessionProvider {
 }
 class RecordingEmailService : EmailService {
     val sent = mutableListOf<Notification>()
-    override fun send(notification: Notification) { sent.add(notification) }
+    var available = true
+    override fun send(notification: Notification) {
+        if (!available) throw ExternalServiceUnavailable("Email")
+        sent.add(notification)
+    }
 }
 class RecordingEventBus : DomainEventBus {
     val published = mutableListOf<DomainEvent>()
@@ -53,7 +57,10 @@ class StubWeatherService : WeatherService {
 class StubNccTrailService : NccTrailService {
     var available = true
     val trails = linkedMapOf<String, Trail>()
-    override fun findTrail(trailId: String): Trail? = if (available) trails[trailId] else null
+    override fun findTrail(trailId: String): Trail? {
+        if (!available) throw ExternalServiceUnavailable("NCC")
+        return trails[trailId]
+    }
 }
 class StubPasswordHasher : PasswordHasher {
     override fun hash(password: String) = "test-hash:$password"
@@ -88,5 +95,5 @@ class StubSignUpFactory : SignUpFactory {
 }
 class StubNotificationFactory : NotificationFactory {
     override fun create(recipientId: UUID, hikeId: UUID?, type: String, subject: String, body: String, at: Instant, warning: String?) =
-        Notification(UUID.randomUUID(), recipientId, hikeId, type, subject, body, at, warning)
+        Notification(UUID.randomUUID(), recipientId, hikeId, type, subject, body, null, warning, createdAt = at)
 }

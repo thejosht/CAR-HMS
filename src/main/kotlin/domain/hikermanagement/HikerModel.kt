@@ -118,4 +118,23 @@ class HikerFacade(
     }
 
     fun saveCertification(certification: Certification) { certifications.save(certification) }
+
+    fun findHiker(id: UUID): Hiker? = hikers.findById(id)
+
+    fun checkHikeDifficulty(hikerId: UUID, difficultyRank: Int) {
+        val hiker = requireHiker(hikerId)
+        if (difficultyRank > SkillLevel.valueOf(hiker.profile.skillLevel).ordinal + 1) {
+            throw RequestRejected("the hike is too difficult")
+        }
+    }
+
+    fun checkOrganizerCertification(hikerId: UUID, date: LocalDate, difficultyRank: Int) {
+        requireHiker(hikerId)
+        val qualified = certifications.all().any { certification ->
+            val details = certification.details
+            certification.hikerId == hikerId && !date.isBefore(details.issuedOn) && !date.isAfter(details.expiresOn) &&
+                OrganizerLevel.entries.indexOfFirst { it.name == details.organizerLevel } >= difficultyRank
+        }
+        if (!qualified) throw RequestRejected("the organizer has no suitable certification for the hike date")
+    }
 }
