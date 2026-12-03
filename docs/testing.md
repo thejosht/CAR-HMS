@@ -8,4 +8,6 @@ The domain models, service interfaces and test stubs are in place. The applicati
 
 The **Domain contracts** workflow is triggered manually. It runs `./gradlew test --no-daemon`, stops after 15 minutes, and uploads the Cucumber and Gradle reports. Runs with failures are kept as part of the test history.
 
-The initial run link will be added after it finishes. A passing run will be linked once all command implementations meet their contracts.
+- [Initial run](https://github.com/thejosht/CAR-HMS/actions/runs/47003995731), December 2, 2026: compilation succeeded, then all 154 scenarios failed at their unfinished command methods. The reports were saved successfully.
+
+A passing run will be linked once all command implementations meet their contracts.
