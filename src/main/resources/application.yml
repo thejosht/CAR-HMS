@@ -1,6 +1,10 @@
 spring:
   application:
     name: car-hms
+  datasource:
+    url: ${CARHMS_DB_URL:jdbc:postgresql://localhost:5432/carhms}
+    username: ${CARHMS_DB_USER:carhms}
+    password: ${CARHMS_DB_PASSWORD:}
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -20,3 +24,4 @@ management:
 
 carhms:
   domain-enabled: false
+  persistence-enabled: true

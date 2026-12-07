@@ -17,6 +17,10 @@ dependencies {
     implementation(platform("org.jetbrains.kotlin:kotlin-bom:2.0.21"))
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.postgresql:postgresql")
+    implementation("org.flywaydb:flyway-core")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation(kotlin("reflect"))
 
@@ -29,10 +33,27 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags("postgres") }
     systemProperty("cucumber.junit-platform.naming-strategy", "long")
     testLogging {
         events("failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+    }
+}
+
+
+tasks.register<Test>("postgresTest") {
+    group = "verification"
+    description = "Run persistence tests against a PostgreSQL database."
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeEngines("junit-jupiter")
+        includeTags("postgres")
+    }
+    outputs.upToDateWhen { false }
+    shouldRunAfter(tasks.test)
+    doFirst {
+        require(!System.getenv("CARHMS_TEST_DB_URL").isNullOrBlank()) { "Set CARHMS_TEST_DB_URL before running postgresTest." }
     }
 }

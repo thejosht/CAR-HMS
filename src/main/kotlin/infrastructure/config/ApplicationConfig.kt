@@ -22,6 +22,7 @@ class ApplicationConfig {
     fun clock(): Clock = Clock.system(ZoneId.of("America/Toronto"))
 
     @Bean
+    @ConditionalOnProperty(prefix = "carhms", name = ["persistence-enabled"], havingValue = "false")
     fun domainEventBus(publisher: ApplicationEventPublisher): DomainEventBus = object : DomainEventBus {
         override fun publish(event: DomainEvent) {
             publisher.publishEvent(event)

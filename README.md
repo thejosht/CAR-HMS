@@ -45,7 +45,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 ./gradlew test
 ```
 
-The 12 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 193 scenarios, including outline examples. Tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
+The 12 feature files in [`src/test/resources/contracts`](src/test/resources/contracts) contain 193 scenarios, including outline examples. The contract tests use a fixed clock and in-memory stubs. They do not connect to a database, send real email or call NCC or weather services.
 
 `closeExpiredHikes(now)` and `sendRemindersForTomorrow(now)` process batches for an authorized system task and return summaries. Their `now` argument is an `Instant`; when omitted, it comes from the injected clock. The individual `closeHike` and `sendHikeReminder` commands remain available.
 
@@ -68,8 +68,33 @@ cd CAR-HMS
 
 ## Starting the backend
 
-With JDK 21 installed, run `./gradlew bootRun`. The server listens on `http://localhost:8080`, and `/actuator/health` reports its status. Build the executable JAR with `./gradlew bootJar`.
+The backend needs JDK 21 and PostgreSQL. Set up a local database named `carhms` with a user named `carhms` and set its password in the environment. For example, with Docker running:
 
-The Spring configuration is under `infrastructure`. Application and domain code still use their existing interfaces. The web server can start before the database and service adapters are ready; set `carhms.domain-enabled=true` once those adapters are configured. Test stubs remain under `src/test`.
+```sh
+export CARHMS_DB_PASSWORD='<your-local-password>'
+docker run -d --name carhms-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_DB=carhms -e POSTGRES_USER=carhms \
+  -e POSTGRES_PASSWORD="$CARHMS_DB_PASSWORD" -v carhms-db:/var/lib/postgresql/data postgres:16
+./gradlew bootRun
+```
+
+Use `CARHMS_DB_URL` and `CARHMS_DB_USER` if your database uses a different address or user. Flyway creates the tables on the first start. The server listens on `http://localhost:8080`; `/actuator/health` reports its status. Build the executable JAR with `./gradlew bootJar`.
+
+The Spring configuration and JDBC repositories are under `infrastructure`. Each command that writes records should run inside `CommandTransactions.write` so related changes commit together. The transaction locks other writes until it finishes, which prevents two requests from taking the last place at once. Domain events are saved in the same transaction. Application and domain code still use their own interfaces.
+
+The server and database can run now. Business commands will be enabled (`carhms.domain-enabled=true`) once the remaining service adapters are connected. Test stubs remain under `src/test`.
+
+### Testing persistence
+
+Use a separate PostgreSQL test database. The integration tests create a new schema for each run, so they do not need to clear existing tables.
+
+```sh
+export CARHMS_TEST_DB_URL='jdbc:postgresql://localhost:5432/carhms_test'
+export CARHMS_TEST_DB_USER=carhms
+export CARHMS_TEST_DB_PASSWORD="$CARHMS_DB_PASSWORD"
+./gradlew postgresTest
+```
+
+These tests check the saved records, events, concurrent signups and rollback. The regular `./gradlew test` still runs without PostgreSQL.
 
 See [API routes](docs/api.md) for the planned frontend interface.

@@ -20,7 +20,11 @@ import java.util.UUID
 @SpringBootTest(
     classes = [CarHmsApplication::class, WiringTestPorts::class],
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
-    properties = ["carhms.domain-enabled=true"],
+    properties = [
+        "carhms.domain-enabled=true",
+        "carhms.persistence-enabled=false",
+        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
+    ],
 )
 @RecordApplicationEvents
 class ApplicationWiringTest @Autowired constructor(
