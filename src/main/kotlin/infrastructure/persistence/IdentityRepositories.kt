@@ -4,12 +4,22 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import domain.identityandaccess.*
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import java.sql.ResultSet
 
-class JdbcUserAccountRepository(jdbc: NamedParameterJdbcTemplate, json: ObjectMapper) : JdbcRepository<UserAccount>(
+private fun accountRow(rs: ResultSet, json: ObjectMapper) = UserAccount(
+    rs.uuid("id"), rs.optionalUuid("hiker_id"), rs.getString("email"),
+    rs.getString("password_hash"), json.readColumn(rs, "roles"),
+)
+
+class JdbcUserAccountRepository(private val jdbc: NamedParameterJdbcTemplate, private val json: ObjectMapper) : JdbcRepository<UserAccount>(
     jdbc, "user_accounts",
-    RowMapper { rs, _ -> UserAccount(rs.uuid("id"), rs.uuid("hiker_id"), rs.getString("email"), rs.getString("password_hash"), json.readColumn(rs, "roles")) },
+    RowMapper { rs, _ -> accountRow(rs, json) },
     { a -> mapOf("id" to a.id, "hiker_id" to a.hikerId, "email" to a.email, "password_hash" to a.passwordHash, "roles" to json.json(a.roles)) },
-), UserAccountRepository
+), UserAccountRepository {
+    override fun findByEmail(email: String): UserAccount? =
+        jdbc.query("SELECT * FROM user_accounts WHERE lower(email) = lower(:email)", mapOf("email" to email),
+            RowMapper { rs, _ -> accountRow(rs, json) }).singleOrNull()
+}
 
 class JdbcInvitationCodeRepository(jdbc: NamedParameterJdbcTemplate) : JdbcRepository<InvitationCode>(
     jdbc, "invitation_codes",

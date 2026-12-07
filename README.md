@@ -82,11 +82,25 @@ Use `CARHMS_DB_URL` and `CARHMS_DB_USER` if your database uses a different addre
 
 The Spring configuration and JDBC repositories are under `infrastructure`. Each command that writes records should run inside `CommandTransactions.write` so related changes commit together. The transaction locks other writes until it finishes, which prevents two requests from taking the last place at once. Domain events are saved in the same transaction. Application and domain code still use their own interfaces.
 
-The server and database can run now. Business commands will be enabled (`carhms.domain-enabled=true`) once the remaining service adapters are connected. Test stubs remain under `src/test`.
+The server and database can run now. Login, logout and session checks are available. The remaining business commands will be enabled (`carhms.domain-enabled=true`) once the other service adapters are connected. Test stubs remain under `src/test`.
+
+### Demo accounts
+
+For local testing, set `CARHMS_DEMO_MODE=true` before starting the backend. This creates the following fictional accounts if they do not already exist.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Administrator | admin@example.test | CairnDemoAdmin26! |
+| Organizer | organizer@example.test | CairnDemoOrganizer26! |
+| Hiker | hiker@example.test | CairnDemoHiker26! |
+
+Invitation codes: `CAIRN-DEMO-01`, `CAIRN-DEMO-02` and `CAIRN-DEMO-03`. Each code can be used once. The demo organizer has an active membership and a valid certification. Restarting does not reset used invitations or changed accounts.
+
+Demo mode is off by default. Use a separate demo database with fictional data only; do not deploy these accounts or codes to a public service. Passwords are stored as salted PBKDF2 hashes. Sessions expire after 30 minutes of inactivity. Set `CARHMS_SECURE_COOKIES=true` when serving the app over HTTPS. The API uses session cookies and CSRF protection as described in the [API guide](docs/api.md).
 
 ### Testing persistence
 
-Use a separate PostgreSQL test database. The integration tests create a new schema for each run, so they do not need to clear existing tables.
+Use a separate PostgreSQL test database. If using the Docker command above, create it with `docker exec carhms-db createdb -U carhms carhms_test`. The integration tests create a new schema for each run, so they do not need to clear existing tables.
 
 ```sh
 export CARHMS_TEST_DB_URL='jdbc:postgresql://localhost:5432/carhms_test'

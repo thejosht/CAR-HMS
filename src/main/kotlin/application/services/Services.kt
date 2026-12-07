@@ -12,3 +12,5 @@ interface WeatherService { fun forecast(trailId: String, date: LocalDate): Strin
 interface NccTrailService { fun findTrail(trailId: String): Trail? }
 class ExternalServiceUnavailable(service: String) : RuntimeException("$service is unavailable")
 interface PasswordHasher { fun hash(password: String): String }
+
+interface PasswordVerifier { fun matches(password: String, hash: String?): Boolean }

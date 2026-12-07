@@ -1,6 +1,6 @@
 # CAR-HMS API
 
-These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. The routes are planned and are not implemented yet.
+These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. The authentication routes are available. The other routes are planned.
 
 ## Connection and login
 
@@ -251,6 +251,6 @@ If the email service is down, valid signups and cancellations still succeed and 
 
 ## Integration notes
 
-Test accounts, invitation codes and demo controls will be documented in the README once the backend is running. Keep credentials and passwords out of the frontend source files. The frontend can use mock responses based on the types above in the meantime.
+Test accounts and invitation codes are listed in the [README](../README.md#demo-accounts). Demo controls will be added with the scheduled tasks. Keep credentials and passwords out of the frontend source files. The frontend can use mock responses based on the types above in the meantime.
 
 Authentication references: [Angular HTTP security](https://angular.dev/best-practices/security) and [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
