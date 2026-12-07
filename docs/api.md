@@ -1,21 +1,21 @@
 # CAR-HMS API
 
-The frontend uses JSON over HTTP. This is the interface for the Angular app and Spring Boot backend. The routes below are planned for the complete application and will be implemented on the backend branch.
+These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. The routes are planned and are not implemented yet.
 
 ## Connection and login
 
-- Use relative URLs starting with `/api`. During development, point the Angular development proxy at `http://localhost:8080`. Docker will serve the frontend and proxy `/api` to the backend on the same origin.
+- Use relative URLs starting with `/api`. For local development, set the Angular proxy to `http://localhost:8080`. Docker will serve the frontend and forward `/api` requests to the backend on the same origin.
 - Send JSON request bodies with `Content-Type: application/json`.
-- Login uses a server session and an HttpOnly session cookie (`JSESSIONID`). There is no bearer token to store in local storage.
-- Call `GET /api/auth/csrf` before the first POST or PUT and again after login or logout. The backend sets an `XSRF-TOKEN` cookie. Angular's HttpClient can send it as the `X-XSRF-TOKEN` header on these requests. Keep HttpClient's XSRF protection enabled.
-- Call `GET /api/auth/me` when the app loads and after profile or role changes. A 401 means there is no active session. Handle it as a signed-out state.
-- The backend derives the caller's identity and permissions from the session. Do not submit an actor ID, administrator ID, organizer ID or role to authorize an operation.
+- Login uses a server session with an HttpOnly cookie (`JSESSIONID`). No bearer token or local storage is needed.
+- Call `GET /api/auth/csrf` before the first POST or PUT, and again after login or logout. This sets the `XSRF-TOKEN` cookie. Keep XSRF protection enabled so Angular's HttpClient can send the token in the `X-XSRF-TOKEN` header.
+- Call `GET /api/auth/me` when the app loads or after changes to the profile or roles. If it returns 401, treat the user as signed out.
+- The backend gets the user's identity and permissions from the session. Don't send an actor ID, administrator ID, organizer ID or role to authorize an action.
 
-The public routes are browsing, account registration with an invitation code, login and CSRF initialization. The other routes require authentication and the appropriate permissions.
+Visitors can browse hikes, register with an invitation code, log in and request the CSRF cookie. Everything else requires a session and the right permissions.
 
 ## Routes
 
-Types used in this table are defined below. A dash means the request has no body. A 204 response has no body. Lists are JSON arrays without a pagination wrapper.
+A dash in the Body column means no request body. A 204 response is empty. Lists return plain JSON arrays.
 
 ### Account and profile
 
@@ -32,7 +32,7 @@ Types used in this table are defined below. A dash means the request has no body
 | `PUT /api/admin/hikers/{hikerId}/membership` | Admin | `MembershipInput` | 204 |
 | `POST /api/admin/hikers/{hikerId}/certifications` | Admin | `CertificationInput` | 204 |
 
-Registration creates an active membership and a hiker account; it does not log the new user in. After registration, send the user to login. The admin list gives enough information for membership and certification screens without exposing addresses, dates of birth or emergency contacts.
+Registering creates a hiker account with an active membership. The new user still needs to log in after registering. The admin list includes the details needed to manage memberships and certifications. It leaves out addresses, dates of birth and emergency contacts.
 
 ### Hikes and registrations
 
@@ -47,11 +47,13 @@ Registration creates an active membership and a hiker account; it does not log t
 | `POST /api/registrations/{registrationId}/cancel` | Registration owner | - | 204 |
 | `POST /api/hikes/{hikeId}/cancel` | Hike organizer or admin | `CancelHikeInput` | 204 |
 
-`GET /api/hikes` accepts optional query parameters `trailName`, `date` (YYYY-MM-DD), `difficulty` and `includeFull` (default `false`). Filters can be combined. It returns upcoming open hikes before their registration deadline, sorted by start time. Trail name matching ignores case. Signed-in hikers and organizers can use `includeFull=true` to also see full hikes that still accept waiting-list registrations. This option is unavailable to visitors. The signed-in hiker's skill compatibility is returned automatically; no hiker ID is needed. A hike is compatible if its difficulty is at most one level above the hiker's skill.
+`GET /api/hikes` takes four optional filters: `trailName`, `date` (YYYY-MM-DD), `difficulty` and `includeFull` (default `false`). They can be used together. By default, the list shows upcoming open hikes whose registration deadlines have not passed, in order of start time. Trail names are matched regardless of capitalization.
 
-`GET /api/hikes/manage` returns the organizer's own hikes, or all hikes for an admin, including closed, cancelled and finished hikes. Sort by start time. `GET /api/trails` returns available NCC trail records for the trail selector; the optional `name` query filters the list by name. The selected trail supplies the difficulty and meeting point.
+Hikers and organizers who are logged in can use `includeFull=true` to see full hikes with an open waiting list. Visitors can only see open hikes. The backend also checks whether each hike suits the current hiker. It uses the session, so the frontend doesn't need to send a hiker ID. The difficulty may be at most one level above the hiker's skill.
 
-Signing up returns either `CONFIRMED` or `WAITLISTED`. `waitlistPosition` starts at 1 and is null for confirmed or cancelled registrations. Refresh the hike and registration lists after a signup or cancellation, since places and positions may change. The backend handles promotion and notification without another frontend request. `canCancel` and `canRegister` are convenience flags; the server still checks permission and deadlines when the action is submitted.
+`GET /api/hikes/manage` lists an organizer's own hikes or all hikes for an admin, sorted by start time. It includes closed, cancelled and finished hikes. For the trail selector, use `GET /api/trails`. The optional `name` filter searches for NCC trails by name. The chosen trail determines the difficulty and meeting point.
+
+A new signup is either `CONFIRMED` or `WAITLISTED`. `waitlistPosition` starts at 1 and is null for confirmed or cancelled registrations. Refresh the hike and registration lists after a signup or cancellation so the UI shows the latest places and waiting list positions. The backend handles promotions and notifications automatically. Use `canCancel` and `canRegister` to control the buttons. The server checks permissions and deadlines again when processing the action.
 
 ### Reports and scheduled tasks
 
@@ -61,13 +63,15 @@ Signing up returns either `CONFIRMED` or `WAITLISTED`. `waitlistPosition` starts
 | `POST /api/admin/demo/close-hikes` | Admin, demo mode only | `DemoTimeInput` | 200 `CloseSummary` |
 | `POST /api/admin/demo/send-reminders` | Admin, demo mode only | `DemoTimeInput` | 200 `ReminderSummary` |
 
-Report dates are inclusive. Count hikes on the selected trail whose start date is in the period. Count confirmed participants on those hikes, excluding cancelled hikes, and count cancelled hikes separately. Empty periods return zero counts. The scheduler runs automatically. The two demo routes allow manual execution at the supplied time (or the current time if omitted), without changing the real clock. They are disabled outside demo mode. The backend checks administrator access before invoking a scheduled task. These controls are optional on the frontend and can also be called during the demo from the command line.
+The report includes both the start and end dates. It counts hikes on the selected trail by their start date, confirmed participants on hikes that were not cancelled, and cancelled hikes. If the period has no hikes, the counts are zero.
+
+Closure and reminders run on a schedule. For the demo, admins can run either task manually using the supplied time or the current time if none is given. This does not change the actual clock. These routes only work in demo mode. The UI can include buttons for them, or we can run them from the command line.
 
 ## Data formats
 
-All UUIDs are strings. Trail IDs are strings from the NCC data. Dates use `YYYY-MM-DD`; hike times use Ottawa local time (`YYYY-MM-DDTHH:mm:ss`, without an offset). Timestamps such as registration time use ISO 8601 with a UTC offset (for example `2026-12-07T18:30:00Z`). Numeric counts are integers. JSON keys are camelCase. A nullable field is returned as `null`; a field marked `?` may be omitted in a request.
+UUIDs and NCC trail IDs are strings. Dates use `YYYY-MM-DD`. Hike times use Ottawa local time (`YYYY-MM-DDTHH:mm:ss`, without an offset). Registration times and other timestamps use ISO 8601 with a UTC offset (for example `2026-12-07T18:30:00Z`). Counts are integers and JSON uses camelCase. Nullable fields return `null`. Fields marked `?` can be left out of a request.
 
-The following TypeScript definitions can be used when building the frontend. Keep the fields and enum values as written.
+Use these TypeScript types in the frontend. The field names and enum values match the API.
 
 ```typescript
 type Role = 'HIKER' | 'ORGANIZER' | 'ADMIN';
@@ -223,11 +227,13 @@ interface ApiError {
 }
 ```
 
-For the registration form, a minor must have guardian consent (`waiverAccepted: true`) and a nonempty `legalGuardianName`. Use the same profile fields for registration and editing. Do not send passwords, invitation codes or waiver changes when updating a profile. An organizer is also a hiker; render navigation based on the roles and whether `hikerId` is present. An approved organizer has both HIKER and ORGANIZER permissions. An admin without a hiker profile has no hiker actions.
+For minors, registration requires guardian consent (`waiverAccepted: true`) and a nonempty `legalGuardianName`. The profile edit form uses the same personal information fields as registration, without passwords, invitation codes or waiver changes.
+
+Approved organizers have HIKER and ORGANIZER permissions. Use the roles and `hikerId` to decide which navigation items to show. An admin without a hiker profile cannot use hiker actions.
 
 ## Error responses
 
-All API errors return `ApiError` in JSON, including authentication and authorization errors. Display `message` to the user and use the status or `code` for handling failures. Do not depend on the exact wording of messages.
+Errors use the `ApiError` JSON format, including login and permission errors. Show `message` in the UI. Use the HTTP status or `code` to decide what to do next, since the message wording can change.
 
 | HTTP status | Code | Meaning |
 | --- | --- | --- |
@@ -241,10 +247,10 @@ All API errors return `ApiError` in JSON, including authentication and authoriza
 
 Example: `{"code":"CONFLICT","message":"The hiker is already registered."}`
 
-A successfully saved signup or cancellation is still successful if its email is queued because the email service is down. If the weather forecast is unavailable, the reminder is sent without a weather warning. When NCC data cannot be retrieved, the backend uses previously obtained data if it is suitable; otherwise it refuses creation and leaves other features available.
+If the email service is down, valid signups and cancellations still succeed and their emails are queued. If the forecast is unavailable, reminders go out without a weather warning. During an NCC outage, the backend can use suitable cached trail data. If none is available, creating the hike fails, but the rest of the app still works.
 
 ## Integration notes
 
-The backend will supply test accounts and invitation codes in the README. Do not put credentials or passwords into frontend source files. The frontend can start with mock responses using the types above. The backend will also expose its local demo controls once the infrastructure is running.
+Test accounts, invitation codes and demo controls will be documented in the README once the backend is running. Keep credentials and passwords out of the frontend source files. The frontend can use mock responses based on the types above in the meantime.
 
 Authentication references: [Angular HTTP security](https://angular.dev/best-practices/security) and [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
