@@ -2,7 +2,7 @@
 
 CAR-HMS is a hiking management system for the Cairn club. It manages hiker profiles, hikes, registrations and waiting lists.
 
-The code is written in Kotlin.
+The backend uses Kotlin and Spring Boot.
 
 ## Repository structure
 
@@ -66,4 +66,10 @@ git clone https://github.com/thejosht/CAR-HMS.git
 cd CAR-HMS
 ```
 
-The current setup runs domain contracts. It does not include a web interface or a server.
+## Starting the backend
+
+With JDK 21 installed, run `./gradlew bootRun`. The server listens on `http://localhost:8080`, and `/actuator/health` reports its status. Build the executable JAR with `./gradlew bootJar`.
+
+The Spring configuration is under `infrastructure`. Application and domain code still use their existing interfaces. The web server can start before the database and service adapters are ready; set `carhms.domain-enabled=true` once those adapters are configured. Test stubs remain under `src/test`.
+
+See [API routes](docs/api.md) for the planned frontend interface.

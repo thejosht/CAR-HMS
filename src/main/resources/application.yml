@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: car-hms
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+  address: ${CARHMS_SERVER_ADDRESS:127.0.0.1}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+carhms:
+  domain-enabled: false
