@@ -2,10 +2,11 @@ package domain.identityandaccess
 
 import domain.shared.Repository
 import domain.shared.RequestRejected
+import domain.shared.RejectionKind
 import java.time.Instant
 import java.util.UUID
 
-data class UserAccount(val id: UUID, val hikerId: UUID, val email: String, val passwordHash: String, val roles: Set<String>) {
+data class UserAccount(val id: UUID, val hikerId: UUID?, val email: String, val passwordHash: String, val roles: Set<String>) {
     fun changeEmail(updated: String) = copy(email = updated)
     fun approveOrganizer() = copy(roles = roles + "ORGANIZER")
 }
@@ -16,7 +17,9 @@ data class InvitationCode(val id: UUID, val code: String, val usedBy: UUID? = nu
         return copy(usedBy = accountId, usedAt = at)
     }
 }
-interface UserAccountRepository : Repository<UserAccount>
+interface UserAccountRepository : Repository<UserAccount> {
+    fun findByEmail(email: String): UserAccount? = all().singleOrNull { it.email.equals(email, ignoreCase = true) }
+}
 interface InvitationCodeRepository : Repository<InvitationCode>
 interface UserAccountFactory { fun create(accountId: UUID, hikerId: UUID, email: String, passwordHash: String): UserAccount }
 class IdentityFacade(
@@ -34,12 +37,12 @@ class IdentityFacade(
     }
 
     fun checkEmailAvailable(email: String, except: UUID? = null) {
-        if (accounts.all().any { it.id != except && it.email.equals(email, ignoreCase = true) }) {
-            throw RequestRejected("the email address is already in use")
+        if (accounts.findByEmail(email)?.let { it.id != except } == true) {
+            throw RequestRejected("the email address is already in use", RejectionKind.CONFLICT)
         }
     }
 
-    fun requireAccount(id: UUID): UserAccount = accounts.findById(id) ?: throw RequestRejected("the account does not exist")
+    fun requireAccount(id: UUID): UserAccount = accounts.findById(id) ?: throw RequestRejected("the account does not exist", RejectionKind.NOT_FOUND)
 
     fun prepareRegistration(accountId: UUID, hikerId: UUID, email: String, passwordHash: String, invitation: InvitationCode, at: Instant): Registration {
         checkEmailAvailable(email)

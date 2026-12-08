@@ -18,6 +18,13 @@ class NotificationFacade(private val notifications: NotificationRepository, priv
         it.hikeId == hikeId && it.recipientId == recipientId && it.type == "HIKE_REMINDER" && it.status in setOf("SENT", "PENDING")
     }
 
+    fun pending(now: Instant): List<Notification> = notifications.all()
+        .filter { it.status == "PENDING" && (it.createdAt == null || !it.createdAt.isAfter(now)) }
+        .sortedWith(compareBy<Notification> { it.createdAt }.thenBy { it.id })
+
+    fun discard(notification: Notification): Notification =
+        notification.copy(status = "DISCARDED", sentAt = null).also(notifications::save)
+
     fun prepare(recipientId: UUID, hikeId: UUID?, type: String, subject: String, body: String, at: Instant, warning: String? = null): Notification =
         factory.create(recipientId, hikeId, type, subject, body, at, warning)
 
