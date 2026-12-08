@@ -1,6 +1,6 @@
 # CAR-HMS API
 
-These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. Authentication and business routes are available. The scheduled-task routes are planned.
+These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. All listed routes are implemented. The scheduled-task demo routes require demo mode.
 
 ## Connection and login
 
@@ -65,7 +65,7 @@ A new signup is either `CONFIRMED` or `WAITLISTED`. `waitlistPosition` starts at
 
 The report includes both the start and end dates. It counts hikes on the selected trail by their start date, confirmed participants on hikes that were not cancelled, and cancelled hikes. If the period has no hikes, the counts are zero.
 
-Closure and reminders run on a schedule. For the demo, admins can run either task manually using the supplied time or the current time if none is given. This does not change the actual clock. These routes only work in demo mode. The UI can include buttons for them, or we can run them from the command line.
+Closure and reminders run on a schedule. For the demo, admins can run either task manually using the supplied time or the current time if none is given. This does not change the actual clock. These routes only work in demo mode. The closure task also marks past closed hikes as finished. The response lists the IDs newly closed by that run. The UI can include buttons for these tasks, or use the terminal instructions in the [README](../README.md#scheduled-tasks).
 
 ## Data formats
 
@@ -251,6 +251,6 @@ If the email service is down, valid signups and cancellations still succeed and 
 
 ## Integration notes
 
-Test accounts and invitation codes are listed in the [README](../README.md#demo-accounts). Demo controls will be added with the scheduled tasks. Keep credentials and passwords out of the frontend source files. The backend uses the local NCC catalog and the configured weather and SMTP services.
+Test accounts and invitation codes are listed in the [README](../README.md#demo-accounts). Demo controls are available when demo mode is enabled. Keep credentials and passwords out of the frontend source files. The backend uses the local NCC catalog and the configured weather and SMTP services.
 
 Authentication references: [Angular HTTP security](https://angular.dev/best-practices/security) and [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).

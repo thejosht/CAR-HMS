@@ -54,6 +54,55 @@ class ScheduledHikeHandler(
         return CloseSummary(closed)
     }
 
+    fun finishPastHikes(now: Instant = clock.instant()): List<UUID> {
+        val caller = authorizedTask()
+        val today = now.atZone(ottawa).toLocalDate()
+        return hikes.findClosedHikesBefore(today).mapNotNull { hike ->
+            val change = hikes.prepareFinish(hike.id, caller.userId, today, now) ?: return@mapNotNull null
+            hikes.save(change)
+            change.events.forEach(events::publish)
+            hike.id
+        }
+    }
+
+    fun retryPendingNotifications(now: Instant = clock.instant()): Int {
+        authorizedTask()
+        var sent = 0
+        for (notification in notifications.pending(now).take(25)) {
+            val eligible = eligibleNotification(notification, now)
+            if (eligible == null) {
+                messages.discard(notification, now)
+            } else {
+                // Stop this batch when SMTP is down instead of waiting on every message.
+                if (!messages.retry(eligible, now)) break
+                sent++
+            }
+        }
+        return sent
+    }
+
+    private fun eligibleNotification(notification: Notification, now: Instant): Notification? {
+        val hikeId = notification.hikeId ?: return null
+        val hike = hikes.requireHike(hikeId)
+        if (notification.type == "CANCELLATION") {
+            return notification.takeIf { hike.status == "CANCELLED" }
+        }
+        if (hike.status in setOf("CANCELLED", "FINISHED") ||
+            !now.atZone(ottawa).toLocalDateTime().isBefore(hike.details.startsAt)) return null
+
+        val registration = hikes.registrations(hikeId).firstOrNull { it.hikerId == notification.recipientId && it.status != "CANCELLED" }
+            ?: return null
+        // Do not deliver a message from an earlier, cancelled registration.
+        if (notification.createdAt != null && registration.registeredAt.isAfter(notification.createdAt)) return null
+        return when (notification.type) {
+            "HIKE_REMINDER", "PROMOTION", "SIGNUP_CONFIRMATION" -> notification.takeIf { registration.status == "CONFIRMED" }
+            "WAITLIST_CONFIRMATION" -> notification.takeIf { registration.status == "WAITLISTED" }?.copy(
+                body = "You are number ${registration.waitlistPosition} on the waiting list for ${hike.details.title}."
+            )
+            else -> null
+        }
+    }
+
     override fun sendHikeReminder(request: SendHikeReminderRequest) {
         sendReminderAt(request, clock.instant())
     }

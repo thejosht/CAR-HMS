@@ -155,6 +155,17 @@ class HikeFacade(
         return Change(closed, emptyList(), listOf(DomainEvent("HikeClosed", hikeId, at)))
     }
 
+    fun prepareFinish(hikeId: UUID, actorId: UUID, today: LocalDate, at: Instant): Change? {
+        val hike = requireHike(hikeId)
+        if (hike.status != "CLOSED" || !hike.details.startsAt.toLocalDate().isBefore(today)) return null
+        val finished = hike.changeStatus("FINISHED", actorId, "SYSTEM_TASK", at)
+        return Change(finished, emptyList(), listOf(DomainEvent("HikeFinished", hike.id, at)))
+    }
+
+    fun findClosedHikesBefore(today: LocalDate): List<Hike> = hikes.all()
+        .filter { it.status == "CLOSED" && it.details.startsAt.toLocalDate().isBefore(today) }
+        .sortedBy { it.id }
+
     fun findOpenOrFullWithDeadlineReached(now: LocalDateTime): List<Hike> = hikes.all()
         .filter { it.status in setOf("OPEN", "FULL") && !now.isBefore(it.details.registrationDeadline) }
         .sortedBy { it.id }

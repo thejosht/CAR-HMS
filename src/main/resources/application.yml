@@ -34,4 +34,5 @@ carhms:
   domain-enabled: true
   external-services-enabled: true
   persistence-enabled: true
+  scheduling-enabled: ${CARHMS_SCHEDULING_ENABLED:true}
   demo-mode: ${CARHMS_DEMO_MODE:false}

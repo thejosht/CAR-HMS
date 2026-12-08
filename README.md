@@ -102,7 +102,7 @@ For local testing, start [Mailpit](https://mailpit.axllent.org/docs/) with Docke
 docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1
 ```
 
-View captured messages at http://localhost:8025. The backend sends via SMTP at localhost:1025. Mailpit keeps the messages in its local inbox rather than sending them to real addresses. The application saves failed deliveries as pending, so a mail outage does not undo a signup or cancellation.
+View captured messages at http://localhost:8025. The backend sends via SMTP at localhost:1025. Mailpit keeps the messages in its local inbox rather than sending them to real addresses. The application saves failed deliveries as pending, so a mail outage does not undo a signup or cancellation. The scheduler retries pending emails and discards ones that are no longer relevant.
 
 To use another SMTP server, configure `CARHMS_SMTP_HOST`, `CARHMS_SMTP_PORT`, `CARHMS_SMTP_FROM`, `CARHMS_SMTP_USERNAME`, `CARHMS_SMTP_PASSWORD` and `CARHMS_SMTP_STARTTLS=true` for authenticated SMTP. Keep credentials out of the repository.
 
@@ -120,6 +120,42 @@ Invitation codes: `CAIRN-DEMO-01`, `CAIRN-DEMO-02` and `CAIRN-DEMO-03`. Each cod
 
 Demo mode is off by default. Use a separate demo database with fictional data only; do not deploy these accounts or codes to a public service. Passwords are stored as salted PBKDF2 hashes. Sessions expire after 30 minutes of inactivity. Set `CARHMS_SECURE_COOKIES=true` when serving the app over HTTPS. The API uses session cookies and CSRF protection as described in the [API guide](docs/api.md).
 
+### Scheduled tasks
+
+The backend checks registration deadlines every 30 seconds, sends reminders throughout the day before each hike, and retries pending emails every minute. A hike that has passed its calendar date becomes finished unless it was cancelled. These tasks use Ottawa time and record the system task as the actor.
+
+For a repeatable demo, set `CARHMS_DEMO_MODE=true`. Set `CARHMS_SCHEDULING_ENABLED=false` if you want to trigger the tasks manually without waiting for the scheduler. The admin can call the following routes:
+
+| Route | Action |
+| --- | --- |
+| `POST /api/admin/demo/close-hikes` | Close hikes that reached their deadline and finish past hikes |
+| `POST /api/admin/demo/send-reminders` | Send reminders for the next Ottawa calendar day |
+
+Send `{}` to use the current time, or a body such as `{"now":"2026-12-08T18:00:00-05:00"}` to test a specific time. This does not change the system clock, but the resulting changes are saved to the demo database.
+
+You can also run the tasks from a terminal after starting the backend:
+
+```sh
+base=http://localhost:8080
+cookies=$(mktemp)
+csrf() {
+  curl -fsS -b "$cookies" -c "$cookies" "$base/api/auth/csrf" >/dev/null
+  awk '$6 == "XSRF-TOKEN" { print $7 }' "$cookies"
+}
+token=$(csrf)
+curl -fsS -b "$cookies" -c "$cookies" -H "X-XSRF-TOKEN: $token" \
+  -H 'Content-Type: application/json' \
+  --data '{"email":"admin@example.test","password":"CairnDemoAdmin26!"}' "$base/api/auth/login"
+token=$(csrf)
+curl -fsS -b "$cookies" -H "X-XSRF-TOKEN: $token" \
+  -H 'Content-Type: application/json' --data '{}' "$base/api/admin/demo/send-reminders"
+curl -fsS -b "$cookies" -H "X-XSRF-TOKEN: $token" \
+  -H 'Content-Type: application/json' --data '{}' "$base/api/admin/demo/close-hikes"
+rm -f "$cookies"
+```
+
+To demonstrate a weather outage, start the backend with `CARHMS_WEATHER_URL=http://127.0.0.1:1/forecast`, create a hike for tomorrow, register a hiker and trigger the reminders. The email in Mailpit should include the hike details without a weather warning. Use a new hike if a reminder has already been sent.
+
 ### Testing persistence
 
 Use a separate PostgreSQL test database. If using the Docker command above, create it with `docker exec carhms-db createdb -U carhms carhms_test`. The integration tests create a new schema for each run, so they do not need to clear existing tables.
@@ -131,6 +167,6 @@ export CARHMS_TEST_DB_PASSWORD="$CARHMS_DB_PASSWORD"
 ./gradlew postgresTest
 ```
 
-These tests check the API, access permissions, saved records, events, concurrent signups and rollback. The regular `./gradlew test` still runs without PostgreSQL.
+These tests check the API, access permissions, saved records, events, scheduled tasks, concurrent signups and rollback. The regular `./gradlew test` still runs without PostgreSQL.
 
 See [API routes](docs/api.md) for the frontend interface.

@@ -22,7 +22,21 @@ fun SessionUser.authentication() = UsernamePasswordAuthenticationToken.authentic
 )
 
 class WebSessionProvider : SessionProvider {
+    private val systemIdentity = Session(UUID.nameUUIDFromBytes("carhms-system-task".toByteArray(Charsets.UTF_8)), null, "SYSTEM_TASK")
+    private val taskSession = ThreadLocal<Session>()
+
+    internal fun <T> asSystem(action: () -> T): T {
+        val previous = taskSession.get()
+        taskSession.set(systemIdentity)
+        return try {
+            action()
+        } finally {
+            if (previous == null) taskSession.remove() else taskSession.set(previous)
+        }
+    }
+
     override fun current(): Session? {
+        taskSession.get()?.let { return it }
         val authentication = SecurityContextHolder.getContext().authentication ?: return null
         val principal = authentication.principal as? AccountPrincipal ?: return null
         val roles = authentication.authorities.map { it.authority }.toSet()

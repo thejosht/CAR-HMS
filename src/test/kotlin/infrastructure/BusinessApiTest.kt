@@ -39,7 +39,7 @@ import java.util.UUID
 @Tag("postgres")
 @SpringBootTest(
     classes = [CarHmsApplication::class, BusinessApiTestPorts::class],
-    properties = ["carhms.domain-enabled=true", "carhms.demo-mode=true", "carhms.external-services-enabled=false"],
+    properties = ["carhms.domain-enabled=true", "carhms.demo-mode=true", "carhms.external-services-enabled=false", "carhms.scheduling-enabled=false"],
 )
 @AutoConfigureMockMvc
 class BusinessApiTest @Autowired constructor(
