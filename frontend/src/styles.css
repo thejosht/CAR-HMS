@@ -1,1 +1,121 @@
-/* You can add global styles to this file, and also import other style files */
+/* frontend/src/styles.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --primary: #2c3e50;
+  --primary-light: #34495e;
+  --accent: #27ae60;
+  --accent-hover: #219653;
+  --danger: #e74c3c;
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --text-main: #333333;
+  --text-muted: #7f8c8d;
+  --border: #e0e6ed;
+  --radius: 8px;
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  color: var(--primary);
+  font-weight: 600;
+  margin-top: 0;
+}
+
+/* Layout */
+.content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+/* Buttons */
+button {
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.6rem 1.2rem;
+  transition: all 0.2s ease;
+  background-color: var(--primary);
+  color: white;
+}
+
+button:hover {
+  background-color: var(--primary-light);
+}
+
+button.btn-accent {
+  background-color: var(--accent);
+}
+
+button.btn-accent:hover {
+  background-color: var(--accent-hover);
+}
+
+button.btn-outline {
+  background-color: transparent;
+  color: var(--primary);
+  border: 1px solid var(--border);
+}
+
+button.btn-outline:hover {
+  background-color: var(--bg);
+  border-color: var(--text-muted);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Forms & Inputs */
+input, select {
+  font-family: inherit;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+input:focus, select:focus {
+  border-color: var(--primary);
+}
+
+/* Utilities */
+.error-banner {
+  background-color: #fde8e8;
+  color: #c53030;
+  padding: 1rem;
+  border-radius: var(--radius);
+  border: 1px solid #fbd5d5;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.badge.easy { background-color: #d1fae5; color: #065f46; }
+.badge.moderate { background-color: #fef3c7; color: #92400e; }
+.badge.hard { background-color: #fee2e2; color: #991b1b; }
+.badge.status { background-color: #e0e7ff; color: #3730a3; }

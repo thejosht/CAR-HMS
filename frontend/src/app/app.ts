@@ -7,7 +7,9 @@ import { NavBarComponent } from './shared/components/nav-bar/nav-bar.component';
   imports: [RouterOutlet, NavBarComponent],
   template: `
     <app-nav-bar />
-    <main class="content"><router-outlet /></main>
+    <main class="content">
+      <router-outlet />
+    </main>
   `
 })
 export class App {}
