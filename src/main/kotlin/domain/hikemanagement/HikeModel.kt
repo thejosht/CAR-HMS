@@ -4,6 +4,7 @@ import domain.shared.LifecycleChange
 import domain.shared.DomainEvent
 import domain.shared.Repository
 import domain.shared.RequestRejected
+import domain.shared.RejectionKind
 import domain.trailinformation.Trail
 import java.time.Instant
 import java.time.LocalDateTime
@@ -32,17 +33,18 @@ data class Hike(
 ) {
     fun checkRegistrationWindow(now: LocalDateTime, cancellation: Boolean = false) {
         if (status !in setOf("OPEN", "FULL")) {
-            throw RequestRejected(if (cancellation) "the hike no longer accepts cancellations" else "the hike does not accept registrations")
+            throw RequestRejected(if (cancellation) "the hike no longer accepts cancellations" else "the hike does not accept registrations", RejectionKind.CONFLICT)
         }
-        if (!now.isBefore(details.registrationDeadline)) throw RequestRejected("the registration deadline has been reached")
+        if (!now.isBefore(details.registrationDeadline)) throw RequestRejected("the registration deadline has been reached", RejectionKind.CONFLICT)
     }
 
     fun changeStatus(updated: String, actorId: UUID, actorType: String, at: Instant): Hike =
         if (updated == status) this else copy(status = updated, history = history + LifecycleChange(updated, actorId, actorType, at))
 
     fun cancel(reason: String, actorId: UUID, actorType: String, now: LocalDateTime, at: Instant): Hike {
-        if (reason.isBlank() || status in setOf("CANCELLED", "FINISHED") || !now.isBefore(details.startsAt)) {
-            throw RequestRejected("the hike cannot be cancelled")
+        if (reason.isBlank()) throw RequestRejected("the hike cannot be cancelled")
+        if (status in setOf("CANCELLED", "FINISHED") || !now.isBefore(details.startsAt)) {
+            throw RequestRejected("the hike cannot be cancelled", RejectionKind.CONFLICT)
         }
         return changeStatus("CANCELLED", actorId, actorType, at)
     }
@@ -52,12 +54,12 @@ data class SignUp(
     val registeredAt: Instant, val waitlistPosition: Int? = null,
 ) {
     fun cancel(): SignUp {
-        if (status == "CANCELLED") throw RequestRejected("the registration is already cancelled")
+        if (status == "CANCELLED") throw RequestRejected("the registration is already cancelled", RejectionKind.CONFLICT)
         return copy(status = "CANCELLED", waitlistPosition = null)
     }
 
     fun confirmFromWaitlist(): SignUp {
-        if (status != "WAITLISTED") throw RequestRejected("the registration is not on the waiting list")
+        if (status != "WAITLISTED") throw RequestRejected("the registration is not on the waiting list", RejectionKind.CONFLICT)
         return copy(status = "CONFIRMED", waitlistPosition = null)
     }
 }
@@ -75,8 +77,8 @@ class HikeFacade(
 ) {
     data class Change(val hike: Hike, val registrations: List<SignUp>, val events: List<DomainEvent>)
 
-    fun requireHike(id: UUID): Hike = hikes.findById(id) ?: throw RequestRejected("the hike does not exist")
-    fun requireRegistration(id: UUID): SignUp = signUps.findById(id) ?: throw RequestRejected("the registration does not exist")
+    fun requireHike(id: UUID): Hike = hikes.findById(id) ?: throw RequestRejected("the hike does not exist", RejectionKind.NOT_FOUND)
+    fun requireRegistration(id: UUID): SignUp = signUps.findById(id) ?: throw RequestRejected("the registration does not exist", RejectionKind.NOT_FOUND)
     fun registrations(hikeId: UUID): List<SignUp> = signUps.all().filter { it.hikeId == hikeId }
     fun confirmedCount(hikeId: UUID): Int = registrations(hikeId).count { it.status == "CONFIRMED" }
 
@@ -94,7 +96,7 @@ class HikeFacade(
         hike.checkRegistrationWindow(now)
         val existing = registrations(hikeId)
         if (existing.any { it.hikerId == hikerId && it.status in setOf("CONFIRMED", "WAITLISTED") }) {
-            throw RequestRejected("the hiker is already registered")
+            throw RequestRejected("the hiker is already registered", RejectionKind.CONFLICT)
         }
         val confirmed = existing.count { it.status == "CONFIRMED" }
         val waiting = hike.status == "FULL" || confirmed >= hike.details.capacity
@@ -111,7 +113,7 @@ class HikeFacade(
 
     fun prepareRegistrationCancellation(registrationId: UUID, hikerId: UUID, now: LocalDateTime, at: Instant): Change {
         val original = requireRegistration(registrationId)
-        if (original.hikerId != hikerId) throw RequestRejected("the registration belongs to another hiker")
+        if (original.hikerId != hikerId) throw RequestRejected("the registration belongs to another hiker", RejectionKind.FORBIDDEN)
         val hike = requireHike(original.hikeId)
         hike.checkRegistrationWindow(now, cancellation = true)
         val updated = linkedMapOf(original.id to original.cancel())
@@ -148,7 +150,7 @@ class HikeFacade(
     fun prepareClosure(hikeId: UUID, actorId: UUID, now: LocalDateTime, at: Instant): Change? {
         val hike = requireHike(hikeId)
         if (hike.status in setOf("CLOSED", "CANCELLED", "FINISHED")) return null
-        if (now.isBefore(hike.details.registrationDeadline)) throw RequestRejected("the registration deadline has not been reached")
+        if (now.isBefore(hike.details.registrationDeadline)) throw RequestRejected("the registration deadline has not been reached", RejectionKind.CONFLICT)
         val closed = hike.changeStatus("CLOSED", actorId, "SYSTEM_TASK", at)
         return Change(closed, emptyList(), listOf(DomainEvent("HikeClosed", hikeId, at)))
     }
@@ -166,8 +168,17 @@ class HikeFacade(
         hikes.save(change.hike)
     }
 
-    fun openHikes(trailName: String?, date: LocalDate?, difficulty: String?, now: LocalDateTime): List<Hike> = hikes.all()
-        .filter { it.status == "OPEN" && now.isBefore(it.details.registrationDeadline) && now.isBefore(it.details.startsAt) }
+    fun registrationsForHiker(hikerId: UUID): List<SignUp> = signUps.all().filter { it.hikerId == hikerId }
+
+    fun managedHikes(organizerId: UUID?): List<Hike> = hikes.all()
+        .filter { organizerId == null || it.organizerId == organizerId }
+        .sortedWith(compareBy<Hike> { it.details.startsAt }.thenBy { it.id })
+
+    fun hikesOnTrail(trailId: String, from: LocalDate, to: LocalDate): List<Hike> = hikes.all()
+        .filter { it.trailId == trailId && it.details.startsAt.toLocalDate() in from..to }
+
+    fun openHikes(trailName: String?, date: LocalDate?, difficulty: String?, now: LocalDateTime, includeFull: Boolean = false): List<Hike> = hikes.all()
+        .filter { (it.status == "OPEN" || (includeFull && it.status == "FULL")) && now.isBefore(it.details.registrationDeadline) && now.isBefore(it.details.startsAt) }
         .filter { trailName.isNullOrBlank() || it.trailName.contains(trailName, ignoreCase = true) }
         .filter { date == null || it.details.startsAt.toLocalDate() == date }
         .filter { difficulty == null || it.difficulty == difficulty }

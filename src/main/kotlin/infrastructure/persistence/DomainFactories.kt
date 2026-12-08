@@ -5,6 +5,7 @@ import domain.hikermanagement.*
 import domain.identityandaccess.*
 import domain.notifications.*
 import domain.trailinformation.Trail
+import domain.trailusagereporting.*
 import java.time.Instant
 import java.util.UUID
 
@@ -38,4 +39,9 @@ class DefaultSignUpFactory : SignUpFactory {
 class DefaultNotificationFactory : NotificationFactory {
     override fun create(recipientId: UUID, hikeId: UUID?, type: String, subject: String, body: String, at: Instant, warning: String?) =
         Notification(UUID.randomUUID(), recipientId, hikeId, type, subject, body, null, warning, createdAt = at)
+}
+
+class DefaultTrailUsageReportFactory : TrailUsageReportFactory {
+    override fun create(trailId: String, period: UsagePeriod, statistics: UsageStatistics, generatedBy: UUID) =
+        TrailUsageReport(UUID.randomUUID(), trailId, period, statistics, generatedBy)
 }

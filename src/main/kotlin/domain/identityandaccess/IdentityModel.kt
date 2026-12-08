@@ -2,6 +2,7 @@ package domain.identityandaccess
 
 import domain.shared.Repository
 import domain.shared.RequestRejected
+import domain.shared.RejectionKind
 import java.time.Instant
 import java.util.UUID
 
@@ -37,11 +38,11 @@ class IdentityFacade(
 
     fun checkEmailAvailable(email: String, except: UUID? = null) {
         if (accounts.findByEmail(email)?.let { it.id != except } == true) {
-            throw RequestRejected("the email address is already in use")
+            throw RequestRejected("the email address is already in use", RejectionKind.CONFLICT)
         }
     }
 
-    fun requireAccount(id: UUID): UserAccount = accounts.findById(id) ?: throw RequestRejected("the account does not exist")
+    fun requireAccount(id: UUID): UserAccount = accounts.findById(id) ?: throw RequestRejected("the account does not exist", RejectionKind.NOT_FOUND)
 
     fun prepareRegistration(accountId: UUID, hikerId: UUID, email: String, passwordHash: String, invitation: InvitationCode, at: Instant): Registration {
         checkEmailAvailable(email)

@@ -8,4 +8,5 @@ data class BrowseHikeRequest(
     val date: LocalDate? = null,
     val difficulty: String? = null,
     val hikerId: UUID? = null,
+    val includeFull: Boolean = false,
 )

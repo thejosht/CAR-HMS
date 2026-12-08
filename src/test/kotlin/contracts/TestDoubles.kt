@@ -59,6 +59,10 @@ class StubWeatherService : WeatherService {
 class StubNccTrailService : NccTrailService {
     var available = true
     val trails = linkedMapOf<String, Trail>()
+    override fun listTrails(): List<Trail> {
+        if (!available) throw ExternalServiceUnavailable("NCC")
+        return trails.values.toList()
+    }
     override fun findTrail(trailId: String): Trail? {
         if (!available) throw ExternalServiceUnavailable("NCC")
         return trails[trailId]

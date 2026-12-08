@@ -82,7 +82,7 @@ Use `CARHMS_DB_URL` and `CARHMS_DB_USER` if your database uses a different addre
 
 The Spring configuration and JDBC repositories are under `infrastructure`. Each command that writes records should run inside `CommandTransactions.write` so related changes commit together. The transaction locks other writes until it finishes, which prevents two requests from taking the last place at once. Domain events are saved in the same transaction. Application and domain code still use their own interfaces.
 
-The server and database can run now. Login, logout and session checks are available. The remaining business commands will be enabled (`carhms.domain-enabled=true`) once the other service adapters are connected. Test stubs remain under `src/test`.
+Login, logout and session checks are available. The business API routes have been implemented and tested against PostgreSQL with test-only external service adapters. They will be enabled in the running backend (`carhms.domain-enabled=true`) once the remaining service adapters are connected. Test stubs remain under `src/test`.
 
 ### Demo accounts
 
@@ -109,6 +109,6 @@ export CARHMS_TEST_DB_PASSWORD="$CARHMS_DB_PASSWORD"
 ./gradlew postgresTest
 ```
 
-These tests check the saved records, events, concurrent signups and rollback. The regular `./gradlew test` still runs without PostgreSQL.
+These tests check the API, access permissions, saved records, events, concurrent signups and rollback. The regular `./gradlew test` still runs without PostgreSQL.
 
 See [API routes](docs/api.md) for the planned frontend interface.

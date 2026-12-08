@@ -1,6 +1,6 @@
 # CAR-HMS API
 
-These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. The authentication routes are available. The other routes are planned.
+These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. Authentication is available. The business routes are implemented and tested with PostgreSQL; they will be enabled once the external service adapters are connected. The scheduled-task routes are planned.
 
 ## Connection and login
 

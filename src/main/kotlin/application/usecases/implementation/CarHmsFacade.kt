@@ -51,4 +51,8 @@ class CarHmsFacade(
     fun sendRemindersForTomorrow(now: Instant = clock.instant()): ReminderSummary = scheduled.sendRemindersForTomorrow(now)
 
     override fun browseHike(request: BrowseHikeRequest): List<HikeSummary> = browsing.browseHike(request)
+    fun managedHikes(): List<HikeSummary> = browsing.managedHikes()
+    fun createdHike(id: UUID): HikeSummary = browsing.createdHike(id)
+    fun myRegistrations(): List<RegistrationView> = browsing.myRegistrations()
+    fun registration(id: UUID): RegistrationView = browsing.registration(id)
 }

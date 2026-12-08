@@ -2,6 +2,7 @@ package domain.hikermanagement
 
 import domain.shared.Repository
 import domain.shared.RequestRejected
+import domain.shared.RejectionKind
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -98,11 +99,11 @@ class HikerFacade(
 ) {
     data class Registration(val hiker: Hiker, val membership: Membership)
 
-    fun requireHiker(id: UUID): Hiker = hikers.findById(id) ?: throw RequestRejected("the hiker does not exist")
+    fun requireHiker(id: UUID): Hiker = hikers.findById(id) ?: throw RequestRejected("the hiker does not exist", RejectionKind.NOT_FOUND)
 
     fun checkEmailAvailable(email: String, except: UUID? = null) {
         if (hikers.all().any { it.id != except && it.profile.email.equals(email, ignoreCase = true) }) {
-            throw RequestRejected("the email address is already in use")
+            throw RequestRejected("the email address is already in use", RejectionKind.CONFLICT)
         }
     }
 
@@ -127,10 +128,14 @@ class HikerFacade(
 
     fun saveProfile(hiker: Hiker) { hikers.save(hiker) }
 
+    fun allHikers(): List<Hiker> = hikers.all()
+    fun certificationsFor(hikerId: UUID): List<Certification> = certifications.all().filter { it.hikerId == hikerId }
+    fun findMembership(hikerId: UUID): Membership? = memberships.all().singleOrNull { it.hikerId == hikerId }
+
     fun requireMembership(hikerId: UUID): Membership {
         requireHiker(hikerId)
-        return memberships.all().singleOrNull { it.hikerId == hikerId }
-            ?: throw RequestRejected("the membership does not exist")
+        return findMembership(hikerId)
+            ?: throw RequestRejected("the membership does not exist", RejectionKind.NOT_FOUND)
     }
 
     fun saveMembership(membership: Membership) { memberships.save(membership) }
@@ -159,6 +164,6 @@ class HikerFacade(
             certification.hikerId == hikerId && !date.isBefore(details.issuedOn) && !date.isAfter(details.expiresOn) &&
                 OrganizerLevel.entries.indexOfFirst { it.name == details.organizerLevel } >= difficultyRank
         }
-        if (!qualified) throw RequestRejected("the organizer has no suitable certification for the hike date")
+        if (!qualified) throw RequestRejected("the organizer has no suitable certification for the hike date", RejectionKind.CONFLICT)
     }
 }

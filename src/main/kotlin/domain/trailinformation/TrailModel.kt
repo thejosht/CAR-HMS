@@ -22,6 +22,7 @@ interface TrailRepository {
     fun all(): List<Trail>
 }
 class TrailFacade(private val trails: TrailRepository) {
+    fun cachedTrails(): List<Trail> = trails.all()
     fun cachedTrail(id: String): Trail? = trails.findById(id)
     fun cache(trail: Trail) { trails.save(trail) }
 }

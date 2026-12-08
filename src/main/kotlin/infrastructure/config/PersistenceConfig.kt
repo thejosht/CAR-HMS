@@ -31,6 +31,7 @@ class PersistenceConfig {
     @Bean fun hikeFactory() = DefaultHikeFactory()
     @Bean fun signUpFactory() = DefaultSignUpFactory()
     @Bean fun notificationFactory() = DefaultNotificationFactory()
+    @Bean fun trailUsageReportFactory() = DefaultTrailUsageReportFactory()
 
     @Bean fun domainEvents(jdbc: NamedParameterJdbcTemplate, json: ObjectMapper, publisher: ApplicationEventPublisher) =
         JdbcDomainEventBus(jdbc, json, publisher)

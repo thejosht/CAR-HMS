@@ -13,6 +13,7 @@ import domain.identityandaccess.IdentityFacade
 import domain.shared.DomainEvent
 import domain.shared.DomainEventBus
 import domain.shared.RequestRejected
+import domain.shared.RejectionKind
 import java.time.Clock
 import java.util.UUID
 
@@ -23,12 +24,12 @@ class UpdateHikerHandler(
     private val clock: Clock,
     private val events: DomainEventBus,
 ) : UpdateHiker {
-    private fun signedIn(): Session = sessions.current() ?: throw RequestRejected("authentication is required")
+    private fun signedIn(): Session = sessions.current() ?: throw RequestRejected("authentication is required", RejectionKind.UNAUTHENTICATED)
 
     private fun administrator(id: UUID): Session {
         val session = signedIn()
-        if (session.role != "ADMIN") throw RequestRejected("an administrator is required")
-        if (session.userId != id) throw RequestRejected("the administrator ID does not match the authenticated caller")
+        if (session.role != "ADMIN") throw RequestRejected("an administrator is required", RejectionKind.FORBIDDEN)
+        if (session.userId != id) throw RequestRejected("the administrator ID does not match the authenticated caller", RejectionKind.FORBIDDEN)
         return session
     }
 
@@ -36,7 +37,7 @@ class UpdateHikerHandler(
         val caller = signedIn()
         val previous = hikers.requireHiker(request.hikerId)
         if (caller.hikerId != previous.id || caller.userId != previous.accountId) {
-            throw RequestRejected("the profile belongs to another hiker")
+            throw RequestRejected("the profile belongs to another hiker", RejectionKind.FORBIDDEN)
         }
         val at = clock.instant()
         val profile = Profile(

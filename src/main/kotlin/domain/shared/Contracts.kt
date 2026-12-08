@@ -11,5 +11,6 @@ interface Repository<T> {
 
 data class DomainEvent(val name: String, val aggregateId: UUID, val at: Instant, val details: Map<String, String> = emptyMap())
 interface DomainEventBus { fun publish(event: DomainEvent) }
-class RequestRejected(val reason: String) : RuntimeException(reason)
+enum class RejectionKind { INVALID_REQUEST, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, CONFLICT, SERVICE_UNAVAILABLE }
+class RequestRejected(val reason: String, val kind: RejectionKind = RejectionKind.INVALID_REQUEST) : RuntimeException(reason)
 data class LifecycleChange(val status: String, val sourceId: UUID, val sourceType: String, val at: Instant)

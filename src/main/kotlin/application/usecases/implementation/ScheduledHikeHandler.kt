@@ -12,6 +12,7 @@ import domain.notifications.Notification
 import domain.notifications.NotificationFacade
 import domain.shared.DomainEventBus
 import domain.shared.RequestRejected
+import domain.shared.RejectionKind
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -32,7 +33,7 @@ class ScheduledHikeHandler(
     private val ottawa = ZoneId.of("America/Toronto")
 
     private fun authorizedTask() = sessions.current()?.takeIf { it.role == "SYSTEM_TASK" }
-        ?: throw RequestRejected("an authorized scheduled system task is required")
+        ?: throw RequestRejected("an authorized scheduled system task is required", RejectionKind.FORBIDDEN)
 
     override fun closeHike(request: CloseHikeRequest) {
         closeHikeAt(request, clock.instant())

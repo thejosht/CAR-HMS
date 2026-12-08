@@ -18,4 +18,8 @@ data class HikeSummary(
     val organizerName: String,
     val remainingPlaces: Int,
     val matchesHikerSkill: Boolean? = null,
+    val meetingPoint: String,
+    val status: String,
+    val canRegister: Boolean,
+    val canCancel: Boolean,
 )
