@@ -1,6 +1,6 @@
 # CAR-HMS API
 
-These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. Authentication is available. The business routes are implemented and tested with PostgreSQL; they will be enabled once the external service adapters are connected. The scheduled-task routes are planned.
+These are the API routes for the Angular frontend and Spring Boot backend. Requests and responses use JSON over HTTP. Authentication and business routes are available. The scheduled-task routes are planned.
 
 ## Connection and login
 
@@ -251,6 +251,6 @@ If the email service is down, valid signups and cancellations still succeed and 
 
 ## Integration notes
 
-Test accounts and invitation codes are listed in the [README](../README.md#demo-accounts). Demo controls will be added with the scheduled tasks. Keep credentials and passwords out of the frontend source files. The frontend can use mock responses based on the types above in the meantime.
+Test accounts and invitation codes are listed in the [README](../README.md#demo-accounts). Demo controls will be added with the scheduled tasks. Keep credentials and passwords out of the frontend source files. The backend uses the local NCC catalog and the configured weather and SMTP services.
 
 Authentication references: [Angular HTTP security](https://angular.dev/best-practices/security) and [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).

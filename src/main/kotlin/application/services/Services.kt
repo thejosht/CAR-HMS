@@ -11,6 +11,7 @@ interface EmailService { fun send(notification: Notification) }
 interface WeatherService { fun forecast(trailId: String, date: LocalDate): String? }
 interface NccTrailService {
     fun findTrail(trailId: String): Trail?
+    fun findTrail(trailId: String, date: LocalDate): Trail? = findTrail(trailId)
     fun listTrails(): List<Trail>
 }
 class ExternalServiceUnavailable(service: String) : RuntimeException("$service is unavailable")

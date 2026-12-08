@@ -111,7 +111,7 @@ class PostgresPersistenceTest @Autowired constructor(
         assertEquals(setOf("HIKER", "ORGANIZER"), accounts.findById(organizerAccount)?.roles)
         assertEquals("CERT-1", certifications.all().single { it.hikerId == organizer }.details.number)
         val trail = Trail("test-trail", "Test Trail", "MODERATE", "Trail entrance", true,
-            LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))
+            LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), 45.297831, -75.821749)
         ncc.trails[trail.id] = trail
         val hikeId = transactions.write {
             signIn(organizer, "ORGANIZER")

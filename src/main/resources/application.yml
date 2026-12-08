@@ -31,6 +31,7 @@ management:
       show-details: never
 
 carhms:
-  domain-enabled: false
+  domain-enabled: true
+  external-services-enabled: true
   persistence-enabled: true
   demo-mode: ${CARHMS_DEMO_MODE:false}

@@ -82,7 +82,29 @@ Use `CARHMS_DB_URL` and `CARHMS_DB_USER` if your database uses a different addre
 
 The Spring configuration and JDBC repositories are under `infrastructure`. Each command that writes records should run inside `CommandTransactions.write` so related changes commit together. The transaction locks other writes until it finishes, which prevents two requests from taking the last place at once. Domain events are saved in the same transaction. Application and domain code still use their own interfaces.
 
-Login, logout and session checks are available. The business API routes have been implemented and tested against PostgreSQL with test-only external service adapters. They will be enabled in the running backend (`carhms.domain-enabled=true`) once the remaining service adapters are connected. Test stubs remain under `src/test`.
+The business API is enabled by default. It uses PostgreSQL, NCC trail data, Open-Meteo and SMTP. Test stubs remain under `src/test`.
+
+### Trail data and weather
+
+The catalog is a local copy of [NCC Paths and Trails](https://ncc-hub-ncc-ccn.hub.arcgis.com/datasets/c0b7abc0c9a74a0285807ea257ae4e00_1/about), downloaded December 7, 2026. It contains 669 named NCC trail segments with hiking permitted and known difficulty, season and coordinates. Source IDs distinguish segments with the same name. The meeting point is the first published coordinate of the selected segment, not necessarily a parking lot.
+
+The NCC layer specifies seasons rather than exact dates. For scheduling, summer means May 1 through November 30, winter means December 1 through April 30, and year-round trails have no seasonal restriction. Check [current NCC closures](https://ncc-ccn.gc.ca/closures) before a real outing. These dates are planning assumptions, not live access conditions.
+
+Refresh the catalog with `python3 scripts/refresh-ncc-trails.py` (requires curl), then rebuild. Contains information from the NCC licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/).
+
+Weather forecasts come from [Open-Meteo](https://open-meteo.com/en/docs) using the trail's saved coordinates. If a forecast cannot be obtained, reminders contain no weather warning. Set `CARHMS_WEATHER_URL` to an invalid address to test an outage.
+
+### Email
+
+For local testing, start [Mailpit](https://mailpit.axllent.org/docs/) with Docker:
+
+```sh
+docker run --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1
+```
+
+View captured messages at http://localhost:8025. The backend sends via SMTP at localhost:1025. Mailpit keeps the messages in its local inbox rather than sending them to real addresses. The application saves failed deliveries as pending, so a mail outage does not undo a signup or cancellation.
+
+To use another SMTP server, configure `CARHMS_SMTP_HOST`, `CARHMS_SMTP_PORT`, `CARHMS_SMTP_FROM`, `CARHMS_SMTP_USERNAME`, `CARHMS_SMTP_PASSWORD` and `CARHMS_SMTP_STARTTLS=true` for authenticated SMTP. Keep credentials out of the repository.
 
 ### Demo accounts
 
@@ -111,4 +133,4 @@ export CARHMS_TEST_DB_PASSWORD="$CARHMS_DB_PASSWORD"
 
 These tests check the API, access permissions, saved records, events, concurrent signups and rollback. The regular `./gradlew test` still runs without PostgreSQL.
 
-See [API routes](docs/api.md) for the planned frontend interface.
+See [API routes](docs/api.md) for the frontend interface.

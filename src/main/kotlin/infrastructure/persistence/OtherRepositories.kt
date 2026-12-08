@@ -10,10 +10,12 @@ class JdbcTrailRepository(jdbc: NamedParameterJdbcTemplate) : TrailRepository {
     private val store = JdbcStore<String, Trail>(
         jdbc, "trails",
         RowMapper { rs, _ -> Trail(rs.getString("id"), rs.getString("name"), rs.getString("difficulty"),
-            rs.getString("meeting_point"), rs.getBoolean("hiking_permitted"), rs.date("opens_on"), rs.date("closes_on")) },
+            rs.getString("meeting_point"), rs.getBoolean("hiking_permitted"), rs.date("opens_on"), rs.date("closes_on"),
+            rs.getObject("latitude", Double::class.javaObjectType), rs.getObject("longitude", Double::class.javaObjectType)) },
         { t -> mapOf(
             "id" to t.id, "name" to t.name, "difficulty" to t.difficulty, "meeting_point" to t.meetingPoint,
             "hiking_permitted" to t.hikingPermitted, "opens_on" to t.opensOn, "closes_on" to t.closesOn,
+            "latitude" to t.latitude, "longitude" to t.longitude,
         ) },
     )
     override fun findById(id: String): Trail? = store.findById(id)

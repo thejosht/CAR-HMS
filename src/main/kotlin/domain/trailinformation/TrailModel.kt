@@ -7,6 +7,7 @@ import java.time.LocalDate
 data class Trail(
     val id: String, val name: String, val difficulty: String, val meetingPoint: String,
     val hikingPermitted: Boolean, val opensOn: LocalDate, val closesOn: LocalDate,
+    val latitude: Double? = null, val longitude: Double? = null,
 ) {
     fun validateForHike(date: LocalDate) {
         if (!hikingPermitted || date.isBefore(opensOn) || date.isAfter(closesOn) ||

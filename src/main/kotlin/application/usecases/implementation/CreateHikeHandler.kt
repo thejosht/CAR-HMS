@@ -38,7 +38,7 @@ class CreateHikeHandler(
         details.validate(now)
         if (request.trailId.isBlank()) throw RequestRejected("the hike details are invalid")
         val trail = try {
-            ncc.findTrail(request.trailId)
+            ncc.findTrail(request.trailId, request.startsAt.toLocalDate())
         } catch (_: ExternalServiceUnavailable) {
             trails.cachedTrail(request.trailId) ?: throw RequestRejected("the trail information is unavailable", RejectionKind.SERVICE_UNAVAILABLE)
         } ?: throw RequestRejected("the trail information is unavailable", RejectionKind.NOT_FOUND)
