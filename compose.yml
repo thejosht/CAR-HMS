@@ -1,0 +1,57 @@
+name: car-hms
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: carhms
+      POSTGRES_USER: carhms
+      POSTGRES_PASSWORD: "${CARHMS_DB_PASSWORD:-carhms-local-demo}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build: .
+    image: car-hms-backend:local
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      CARHMS_SERVER_ADDRESS: "0.0.0.0"
+      CARHMS_DB_URL: jdbc:postgresql://database:5432/carhms
+      CARHMS_DB_USER: carhms
+      CARHMS_DB_PASSWORD: "${CARHMS_DB_PASSWORD:-carhms-local-demo}"
+      CARHMS_DEMO_MODE: "${CARHMS_DEMO_MODE:-true}"
+      CARHMS_SCHEDULING_ENABLED: "${CARHMS_SCHEDULING_ENABLED:-true}"
+      CARHMS_WEATHER_URL: "${CARHMS_WEATHER_URL:-https://api.open-meteo.com/v1/forecast}"
+      CARHMS_SMTP_HOST: mailpit
+      CARHMS_SMTP_PORT: "1025"
+      CARHMS_SMTP_FROM: notifications@example.test
+    ports:
+      - "127.0.0.1:${CARHMS_BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:${CARHMS_MAIL_PORT:-8025}:8025"
+    volumes:
+      - mail-data:/data
+
+volumes:
+  postgres-data:
+  mail-data:

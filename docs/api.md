@@ -4,7 +4,7 @@ These are the API routes for the Angular frontend and Spring Boot backend. Reque
 
 ## Connection and login
 
-- Use relative URLs starting with `/api`. For local development, set the Angular proxy to `http://localhost:8080`. Docker will serve the frontend and forward `/api` requests to the backend on the same origin.
+- Use relative URLs starting with `/api`. For local development, set the Angular proxy to `http://localhost:8080`. The frontend Docker proxy should forward the full `/api` path to `http://backend:8080` on the Compose network. Keep the browser requests on the frontend origin so session cookies and CSRF work.
 - Send JSON request bodies with `Content-Type: application/json`.
 - Login uses a server session with an HttpOnly cookie (`JSESSIONID`). No bearer token or local storage is needed.
 - Call `GET /api/auth/csrf` before the first POST or PUT, and again after login or logout. This sets the `XSRF-TOKEN` cookie. Keep XSRF protection enabled so Angular's HttpClient can send the token in the `X-XSRF-TOKEN` header.

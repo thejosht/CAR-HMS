@@ -4,6 +4,30 @@ CAR-HMS is a hiking management system for the Cairn club. It manages hiker profi
 
 The backend uses Kotlin and Spring Boot.
 
+## Run with Docker
+
+Install and start Docker Desktop (or Docker Engine with Compose). From the repository root:
+
+```sh
+docker compose up --build
+```
+
+Compose builds the backend, starts PostgreSQL and waits for the database before starting the API. It also starts Mailpit for local email testing. Demo accounts and invitation codes are created on the first run.
+
+| Service | Address |
+| --- | --- |
+| Backend API | http://localhost:8080 |
+| Backend health | http://localhost:8080/actuator/health |
+| Mailpit inbox | http://localhost:8025 |
+
+Database and SMTP ports are only available inside the Compose network. PostgreSQL data and captured emails are kept in named volumes, so stopping the stack does not erase them.
+
+```sh
+docker compose down
+```
+
+The defaults are for local testing with fictional data. Copy `.env.example` to `.env` if you need to change the ports, demo settings or database password. Set the database password before creating the database for the first time. The frontend can use the backend through the Angular development proxy until the frontend container is connected.
+
 ## Repository structure
 
 The domain structure is in [`src/main/kotlin/domain`](src/main/kotlin/domain). Application interfaces and request DTOs are under `application`. The test fixtures and Cucumber steps are in [`src/test/kotlin/contracts`](src/test/kotlin/contracts).
@@ -66,9 +90,9 @@ git clone https://github.com/thejosht/CAR-HMS.git
 cd CAR-HMS
 ```
 
-## Starting the backend
+## Running the backend without Compose
 
-The backend needs JDK 21 and PostgreSQL. Set up a local database named `carhms` with a user named `carhms` and set its password in the environment. For example, with Docker running:
+For local development without Compose, the backend needs JDK 21 and PostgreSQL. Set up a local database named `carhms` with a user named `carhms` and set its password in the environment. For example, with Docker running:
 
 ```sh
 export CARHMS_DB_PASSWORD='<your-local-password>'
@@ -154,7 +178,13 @@ curl -fsS -b "$cookies" -H "X-XSRF-TOKEN: $token" \
 rm -f "$cookies"
 ```
 
-To demonstrate a weather outage, start the backend with `CARHMS_WEATHER_URL=http://127.0.0.1:1/forecast`, create a hike for tomorrow, register a hiker and trigger the reminders. The email in Mailpit should include the hike details without a weather warning. Use a new hike if a reminder has already been sent.
+To demonstrate a weather outage with Compose, restart only the backend with an unreachable weather URL:
+
+```sh
+CARHMS_WEATHER_URL=http://127.0.0.1:1/forecast CARHMS_SCHEDULING_ENABLED=false docker compose up -d --force-recreate backend
+```
+
+Create a hike for tomorrow, register a hiker and trigger the reminders. The Mailpit email should include the hike details without a weather warning. Use a new hike if a reminder has already been sent. Restore the normal backend settings with `docker compose up -d --force-recreate backend`.
 
 ### Testing persistence
 
