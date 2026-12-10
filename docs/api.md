@@ -39,7 +39,7 @@ Registering creates a hiker account with an active membership. The new user stil
 | Method and path | Access | Body | Success |
 | --- | --- | --- | --- |
 | `GET /api/hikes` | Anyone | - | 200 `HikeView[]` |
-| `GET /api/trails` | Organizer or admin | - | 200 `TrailView[]` |
+| `GET /api/trails` | Signed in | - | 200 `TrailView[]` |
 | `GET /api/hikes/manage` | Organizer or admin | - | 200 `HikeView[]` |
 | `POST /api/hikes` | Organizer | `CreateHikeInput` | 201 `HikeView` |
 | `POST /api/hikes/{hikeId}/registrations` | Hiker or organizer | - | 201 `RegistrationView` |
@@ -51,7 +51,7 @@ Registering creates a hiker account with an active membership. The new user stil
 
 Hikers and organizers who are logged in can use `includeFull=true` to see full hikes with an open waiting list. Visitors can only see open hikes. The backend also checks whether each hike suits the current hiker. It uses the session, so the frontend doesn't need to send a hiker ID. The difficulty may be at most one level above the hiker's skill.
 
-`GET /api/hikes/manage` lists an organizer's own hikes or all hikes for an admin, sorted by start time. It includes closed, cancelled and finished hikes. For the trail selector, use `GET /api/trails`. The optional `name` filter searches for NCC trails by name. The chosen trail determines the difficulty and meeting point.
+`GET /api/hikes/manage` lists an organizer's own hikes or all hikes for an admin, sorted by start time. It includes closed, cancelled and finished hikes. All signed-in users can browse the NCC trail catalog using `GET /api/trails`. Organizers also use it for the trail selector. The optional `name` filter searches for NCC trails by name. The chosen trail determines the difficulty and meeting point.
 
 A new signup is either `CONFIRMED` or `WAITLISTED`. `waitlistPosition` starts at 1 and is null for confirmed or cancelled registrations. Refresh the hike and registration lists after a signup or cancellation so the UI shows the latest places and waiting list positions. The backend handles promotions and notifications automatically. Use `canCancel` and `canRegister` to control the buttons. The server checks permissions and deadlines again when processing the action.
 

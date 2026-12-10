@@ -1,109 +1,93 @@
 package infrastructure.config
 
+import application.dtos.queries.CreateHikeRequest
+import application.services.ExternalServiceUnavailable
 import application.services.NccTrailService
-import domain.hikemanagement.HikeDetails
-import domain.hikemanagement.HikeFactory
+import application.usecases.AccountAccess
+import application.usecases.implementation.CarHmsFacade
 import domain.hikemanagement.HikeRepository
-import domain.hikermanagement.*
-import domain.identityandaccess.UserAccount
 import domain.identityandaccess.UserAccountRepository
+import domain.shared.RequestRejected
 import domain.trailinformation.TrailRepository
-import org.springframework.boot.CommandLineRunner
+import infrastructure.persistence.CommandTransactions
+import infrastructure.security.authentication
+import org.slf4j.LoggerFactory
+import org.springframework.boot.ApplicationRunner
+import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
+import org.springframework.core.annotation.Order
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
-import java.time.Instant
-import java.time.LocalDate
+import java.time.Clock
 import java.time.LocalDateTime
-import java.util.UUID
 
 @Component
-@ConditionalOnProperty(prefix = "carhms", name = ["domain-enabled"], havingValue = "true")
+@Order(1)
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@ConditionalOnProperty(
+    prefix = "carhms",
+    name = ["domain-enabled", "persistence-enabled", "external-services-enabled", "demo-mode"],
+    havingValue = "true",
+)
 class DataLoader(
-    private val trailRepository: TrailRepository,
-    private val hikeRepository: HikeRepository,
-    private val hikeFactory: HikeFactory,
-    private val hikerRepository: HikerRepository,
-    private val hikerFactory: HikerFactory,
-    private val userAccountRepository: UserAccountRepository,
-    private val nccTrailService: NccTrailService
-) : CommandLineRunner {
+    private val trails: TrailRepository,
+    private val hikes: HikeRepository,
+    private val accounts: UserAccountRepository,
+    private val accountAccess: AccountAccess,
+    private val ncc: NccTrailService,
+    private val commands: CarHmsFacade,
+    private val transactions: CommandTransactions,
+    private val clock: Clock,
+) : ApplicationRunner {
+    private val log = LoggerFactory.getLogger(javaClass)
 
-    override fun run(vararg args: String?) {
-        // 1. Seed trails from NCC snapshot if none exist
-        if (trailRepository.all().isEmpty()) {
-            val trails = nccTrailService.listTrails()
-            trails.forEach { trailRepository.save(it) }
-            println("Seeded ${trails.size} trails from NCC snapshot")
-        } else {
-            println("Trails already exist, skipping trail seeding")
-        }
-
-        // 2. Ensure at least one Hiker (organizer) exists
-        val organizer: Hiker
-        if (hikerRepository.all().isEmpty()) {
-            val accountId = UUID.fromString("00000000-0000-0000-0000-000000000001")
-            val userAccount = UserAccount(
-                id = accountId,
-                hikerId = null,
-                email = "organizer@example.com",
-                passwordHash = "dummy",
-                roles = setOf("ORGANIZER")
-            )
-            userAccountRepository.save(userAccount)
-
-            val profile = Profile(
-                name = "Demo Organizer",
-                email = "organizer@example.com",
-                phone = "555-0100",
-                address = "123 Demo St",
-                dateOfBirth = LocalDate.of(1990, 1, 1),
-                emergencyContactName = "Emergency Contact",
-                emergencyContactPhone = "555-0101",
-                skillLevel = SkillLevel.EXPERT.name
-            )
-            val waiver = LiabilityWaiver(accepted = true, acceptedAt = Instant.now())
-            organizer = hikerFactory.create(profile, accountId, waiver)
-            hikerRepository.save(organizer)
-
-            userAccountRepository.save(userAccount.copy(hikerId = organizer.id))
-            println("Seeded demo organizer with ID: ${organizer.id}")
-        } else {
-            organizer = hikerRepository.all().first()
-            println("Using existing hiker as organizer: ${organizer.id}")
-        }
-
-        // 3. Seed hikes if none exist, using the first two trails from the repository
-        if (hikeRepository.all().isEmpty()) {
-            val trails = trailRepository.all()
-            if (trails.isNotEmpty()) {
-                val hike1Details = HikeDetails(
-                    title = "Sunrise Ridge Morning Hike",
-                    description = "A beautiful morning hike along the ridge.",
-                    startsAt = LocalDateTime.now().plusDays(7).withHour(7).withMinute(0),
-                    expectedDurationMinutes = 180,
-                    registrationDeadline = LocalDateTime.now().plusDays(5),
-                    capacity = 15
-                )
-                val hike1 = hikeFactory.create(hike1Details, trails[0], organizer.id)
-                hikeRepository.save(hike1)
-
-                val hike2Details = HikeDetails(
-                    title = "Pinecrest Creek Easy Walk",
-                    description = "A leisurely walk suitable for beginners.",
-                    startsAt = LocalDateTime.now().plusDays(10).withHour(9).withMinute(30),
-                    expectedDurationMinutes = 120,
-                    registrationDeadline = LocalDateTime.now().plusDays(8),
-                    capacity = 20
-                )
-                val hike2 = hikeFactory.create(hike2Details, trails[1], organizer.id)
-                hikeRepository.save(hike2)
-
-                println("Seeded 2 hikes")
-            } else {
-                println("No trails found, cannot seed hikes")
+    override fun run(args: ApplicationArguments) {
+        try {
+            transactions.write {
+                if (trails.all().isEmpty()) {
+                    ncc.listTrails().forEach(trails::save)
+                }
+                true
             }
-        } else {
-            println("Hikes already exist, skipping hike seeding")
+        } catch (_: ExternalServiceUnavailable) {
+            log.warn("Trail data is unavailable; skipping demo trail seeding")
+        }
+
+        try {
+            transactions.write {
+                if (hikes.all().isNotEmpty()) return@write true
+                val account = accounts.findByEmail("organizer@example.test") ?: return@write true
+                val organizer = accountAccess.currentUser(account.id) ?: return@write true
+                val organizerId = organizer.hikerId ?: return@write true
+                if ("ORGANIZER" !in organizer.roles) return@write true
+
+                // Use the normal creation command so demo hikes follow the same rules as user-created hikes.
+                val previous = SecurityContextHolder.getContext()
+                SecurityContextHolder.setContext(SecurityContextHolder.createEmptyContext().apply {
+                    authentication = organizer.authentication()
+                })
+                try {
+                    val now = LocalDateTime.now(clock)
+                    commands.createHike(CreateHikeRequest(
+                        organizerId, "Greenbelt Pathway Walk", "A relaxed walk along the Greenbelt Pathway.",
+                        "ncc-1", now.toLocalDate().plusDays(7).atTime(10, 0), 90,
+                        now.toLocalDate().plusDays(5).atTime(18, 0), 15,
+                    ))
+                    commands.createHike(CreateHikeRequest(
+                        organizerId, "Beaver / Chipmunk Trail Walk", "An easy walk on the Beaver and Chipmunk trail.",
+                        "ncc-3", now.toLocalDate().plusDays(10).atTime(9, 30), 120,
+                        now.toLocalDate().plusDays(8).atTime(18, 0), 20,
+                    ))
+                } finally {
+                    SecurityContextHolder.setContext(previous)
+                }
+                true
+            }
+        } catch (error: RequestRejected) {
+            log.warn("Skipping demo hikes: {}", error.message)
+        } catch (_: ExternalServiceUnavailable) {
+            log.warn("Trail data is unavailable; skipping demo hike seeding")
         }
     }
 }

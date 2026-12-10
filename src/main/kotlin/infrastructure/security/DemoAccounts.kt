@@ -11,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.Order
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -20,6 +21,7 @@ import java.util.UUID
 @ConditionalOnProperty(prefix = "carhms", name = ["demo-mode", "persistence-enabled"], havingValue = "true")
 class DemoAccounts {
     @Bean
+    @Order(0)
     fun seedDemoAccounts(
         accounts: UserAccountRepository,
         invitations: InvitationCodeRepository,

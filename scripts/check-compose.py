@@ -42,11 +42,17 @@ class Client:
 visitor = Client()
 assert b"<app-root>" in visitor.request("/")
 assert b"<app-root>" in visitor.request("/me/profile")
-assert visitor.request("/api/hikes") == []
+initial_hikes = visitor.request("/api/hikes")
+assert len(initial_hikes) == 2
+assert all(hike["status"] == "OPEN" and hike["organizerName"] == "Demo Organizer" for hike in initial_hikes)
+visitor.request("/api/trails", status=401)
 visitor.request("/api/auth/me", status=401)
 organizer = Client()
 assert "ORGANIZER" in organizer.login("organizer", "CairnDemoOrganizer26!")["roles"]
-assert len(organizer.request("/api/trails")) > 0
+trails = organizer.request("/api/trails")
+assert len(trails) >= 669
+assert len({trail["trailId"] for trail in trails}) == len(trails)
+assert len(organizer.request("/api/hikes/manage")) == 2
 now = dt.datetime.now(ZoneInfo("America/Toronto"))
 tomorrow = now.date() + dt.timedelta(days=1)
 start = dt.datetime.combine(tomorrow, dt.time(12))
@@ -60,11 +66,15 @@ hike = organizer.request("/api/hikes", "POST", {
 assert any(h["hikeId"] == hike["hikeId"] for h in visitor.request("/api/hikes"))
 hiker = Client()
 assert "HIKER" in hiker.login("hiker", "CairnDemoHiker26!")["roles"]
+assert len(hiker.request("/api/trails")) == len(trails)
+hiker.request("/api/hikes/manage", status=403)
 registration = hiker.request(f"/api/hikes/{hike['hikeId']}/registrations", "POST", {}, status=201)
 assert registration["status"] == "CONFIRMED"
 assert any(r["registrationId"] == registration["registrationId"] for r in hiker.request("/api/me/registrations"))
 admin = Client()
 assert "ADMIN" in admin.login("admin", "CairnDemoAdmin26!")["roles"]
+assert len(admin.request("/api/trails")) == len(trails)
+assert len(admin.request("/api/admin/hikers")) == 2
 report = admin.request("/api/admin/reports/trail-usage", "POST", {
     "trailId": "ncc-3", "from": tomorrow.isoformat(), "to": tomorrow.isoformat()
 }, status=201)

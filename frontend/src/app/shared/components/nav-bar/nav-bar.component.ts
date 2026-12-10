@@ -16,7 +16,9 @@ import { AuthService } from '../../../core/auth.service';
 
         <div class="links">
           <a routerLink="/browse" routerLinkActive="active">Browse Hikes</a>
-          <a routerLink="/trails" routerLinkActive="active">Trails</a> <!-- ADD THIS LINE -->
+          @if (auth.isAuthenticated()) {
+            <a routerLink="/trails" routerLinkActive="active">Trails</a>
+          }
           
           @if (!auth.isAuthenticated()) {
             <a routerLink="/login" routerLinkActive="active">Log In</a>

@@ -12,7 +12,7 @@ Install and start Docker Desktop (or Docker Engine with Compose). From the repos
 docker compose up --build
 ```
 
-Compose starts PostgreSQL, the backend, the Angular frontend and Mailpit for local email testing. Demo accounts and invitation codes are created on the first run.
+Compose starts PostgreSQL, the backend, the Angular frontend and Mailpit for local email testing. Demo accounts, invitation codes and two sample hikes are created on the first run.
 
 | Service | Address |
 | --- | --- |
@@ -155,7 +155,7 @@ For local testing, set `CARHMS_DEMO_MODE=true` before starting the backend. This
 
 Invitation codes: `CAIRN-DEMO-01`, `CAIRN-DEMO-02` and `CAIRN-DEMO-03`. Each code can be used once. The demo organizer has an active membership and a valid certification. Restarting does not reset used invitations or changed accounts.
 
-Demo mode is off by default. Use a separate demo database with fictional data only; do not deploy these accounts or codes to a public service. Passwords are stored as salted PBKDF2 hashes. Sessions expire after 30 minutes of inactivity. Set `CARHMS_SECURE_COOKIES=true` when serving the app over HTTPS. The API uses session cookies and CSRF protection as described in the [API guide](docs/api.md).
+On an empty demo database, the app caches the NCC trail catalog and creates two sample hikes using the demo organizer. Existing hikes are left unchanged. Demo mode is off by default. Use a separate demo database with fictional data only; do not deploy these accounts or codes to a public service. Passwords are stored as salted PBKDF2 hashes. Sessions expire after 30 minutes of inactivity. Set `CARHMS_SECURE_COOKIES=true` when serving the app over HTTPS. The API uses session cookies and CSRF protection as described in the [API guide](docs/api.md).
 
 ### Scheduled tasks
 

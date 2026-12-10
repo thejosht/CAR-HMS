@@ -1,7 +1,7 @@
-<div class="content">
+<div>
   <div class="header-row">
     <h2>NCC Trails</h2>
-    <p class="subtitle">Explore the trails in the Gatineau Park area.</p>
+    <p class="subtitle">Explore the NCC trails in the National Capital Region.</p>
   </div>
 
   @if (loading()) {
@@ -18,7 +18,7 @@
 
   @if (!loading() && !error()) {
     <div class="trail-grid">
-      @for (trail of trails(); track $index) {
+      @for (trail of trails(); track trail.trailId) {
         <div class="panel trail-card">
           <div class="trail-header">
             <h3>{{ trail.name }}</h3>

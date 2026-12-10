@@ -17,6 +17,7 @@ describe('App', () => {
     expect(nav).toContain('CAR-HMS');
     expect(nav).toContain('Register');
     expect(nav).not.toContain('Manage Hikes');
+    expect(nav).not.toContain('Trails');
   });
 
   it('shows organizer and hiker navigation for an organizer', () => {
@@ -29,6 +30,19 @@ describe('App', () => {
     const nav = fixture.nativeElement.querySelector('nav').textContent;
     expect(nav).toContain('Create Hike');
     expect(nav).toContain('My Sign-ups');
+    expect(nav).toContain('Trails');
+    expect(nav).not.toContain('Members');
+  });
+
+  it('shows trails for hikers without organizer or administrator actions', () => {
+    TestBed.inject(AuthService).currentUser.set({
+      userId: 'user', hikerId: 'hiker', name: 'Hiker', email: 'hiker@example.test', roles: ['HIKER']
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const nav = fixture.nativeElement.querySelector('nav').textContent;
+    expect(nav).toContain('Trails');
+    expect(nav).not.toContain('Manage Hikes');
     expect(nav).not.toContain('Members');
   });
 
@@ -40,6 +54,7 @@ describe('App', () => {
     fixture.detectChanges();
     const nav = fixture.nativeElement.querySelector('nav').textContent;
     expect(nav).toContain('Members');
+    expect(nav).toContain('Trails');
     expect(nav).toContain('Reports');
     expect(nav).not.toContain('My Profile');
     expect(nav).not.toContain('Create Hike');

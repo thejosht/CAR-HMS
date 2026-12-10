@@ -16,7 +16,7 @@ class TrailCatalog(
 ) {
     fun list(name: String?): List<TrailView> {
         val caller = sessions.current() ?: throw RequestRejected("authentication is required", RejectionKind.UNAUTHENTICATED)
-        if (caller.role !in setOf("ORGANIZER", "ADMIN")) throw RequestRejected("organizer or administrator access is required", RejectionKind.FORBIDDEN)
+        if (caller.role !in setOf("HIKER", "ORGANIZER", "ADMIN")) throw RequestRejected("registered user access is required", RejectionKind.FORBIDDEN)
         val cached = trails.cachedTrails()
         val published = try { ncc.listTrails() } catch (unavailable: ExternalServiceUnavailable) {
             if (cached.isEmpty()) throw unavailable

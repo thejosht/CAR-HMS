@@ -11,7 +11,6 @@ import { Trail } from '../../core/trail.model';
   styleUrls: ['./trails.component.css']
 })
 export class TrailsComponent implements OnInit {
-  // Use a signal for the trails list
   trails = signal<Trail[]>([]);
   loading = signal(true);
   error = signal<string | null>(null);
@@ -21,13 +20,11 @@ export class TrailsComponent implements OnInit {
   ngOnInit(): void {
     this.trailService.getTrails().subscribe({
       next: (data) => {
-        console.log('Data received from backend:', data); // Keep this for now to verify
         this.trails.set(data);
         this.loading.set(false);
       },
       error: (err) => {
-        console.error('Error fetching trails:', err);
-        this.error.set('Failed to load trails. Please try again later.');
+        this.error.set(err?.error?.message ?? 'Failed to load trails. Please try again later.');
         this.loading.set(false);
       }
     });

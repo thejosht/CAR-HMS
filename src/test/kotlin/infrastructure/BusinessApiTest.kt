@@ -186,7 +186,8 @@ class BusinessApiTest @Autowired constructor(
         val organizer = organizer()
         val trail = trail()
         assertEquals(trail.id, getJson("/api/trails?name=${trail.name}", organizer).single()["trailId"].asText())
-        call(HttpMethod.GET, "/api/trails", 403, hiker())
+        assertEquals(trail.id, getJson("/api/trails?name=${trail.name}", hiker()).single()["trailId"].asText())
+        call(HttpMethod.GET, "/api/trails", 401)
         val created = create(trail, organizer)
         assertEquals("OPEN", created["status"].asText())
         assertEquals(setOf("hikeId", "title", "description", "trailId", "trailName", "difficulty", "startsAt",
