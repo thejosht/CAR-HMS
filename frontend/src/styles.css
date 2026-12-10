@@ -1,5 +1,4 @@
 /* frontend/src/styles.css */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --primary: #2c3e50;
@@ -119,3 +118,59 @@ input:focus, select:focus {
 .badge.moderate { background-color: #fef3c7; color: #92400e; }
 .badge.hard { background-color: #fee2e2; color: #991b1b; }
 .badge.status { background-color: #e0e7ff; color: #3730a3; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 1rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  font-weight: 500;
+}
+
+.checkbox, .inline-form, .actions {
+  display: flex;
+  flex-direction: row;
+  gap: .75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.full-width, .actions { grid-column: 1 / -1; }
+.inline-form { margin: 1rem 0; align-items: end; }
+input, select, textarea { box-sizing: border-box; min-width: 0; max-width: 100%; }
+textarea {
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .6rem .8rem;
+}
+
+.success-banner {
+  background: #d1fae5;
+  color: #065f46;
+  padding: 1rem;
+  border-radius: var(--radius);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(100px, 150px) 1fr;
+  gap: .6rem 1rem;
+}
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.badge.difficult, .badge.very_difficult { background: #fee2e2; color: #991b1b; }
+a { color: var(--primary); }

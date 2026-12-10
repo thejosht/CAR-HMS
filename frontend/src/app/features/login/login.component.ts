@@ -1,19 +1,20 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <h2>Log In</h2>
-    <form (ngSubmit)="submit()">
+    <form class="panel form-grid" #form="ngForm" (ngSubmit)="submit()">
       <label>Email <input [(ngModel)]="email" name="email" type="email" required></label>
       <label>Password <input [(ngModel)]="password" name="password" type="password" required></label>
-      <button type="submit" [disabled]="busy()">Log In</button>
+      <button type="submit" [disabled]="busy() || form.invalid">Log In</button>
     </form>
+    <p>New member? <a routerLink="/register">Register with an invitation code</a>.</p>
     @if (error()) { <div class="error-banner">{{ error() }}</div> }
   `
 })
@@ -25,22 +26,9 @@ export class LoginComponent {
 
   submit() {
     this.busy.set(true); this.error.set(null);
-    this.auth.fetchCsrf().subscribe({
-      next: () => this.doLogin(),
-      error: () => this.doLogin()
-    });
-  }
-
-  private doLogin() {
     this.auth.login(this.email, this.password).subscribe({
-      next: u => {
-        this.busy.set(false);
-        this.router.navigate([u.role === 'ADMIN' ? '/browse' : '/browse']);
-      },
-      error: (e) => {
-        this.busy.set(false);
-        this.error.set(e?.error?.message ?? 'Login failed');
-      }
+      next: () => { this.busy.set(false); this.router.navigate(['/browse']); },
+      error: e => { this.busy.set(false); this.error.set(e?.error?.message ?? 'Login failed'); }
     });
   }
 }

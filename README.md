@@ -2,7 +2,7 @@
 
 CAR-HMS is a hiking management system for the Cairn club. It manages hiker profiles, hikes, registrations and waiting lists.
 
-The backend uses Kotlin and Spring Boot.
+The backend uses Kotlin and Spring Boot, with an Angular frontend.
 
 ## Run with Docker
 
@@ -12,10 +12,11 @@ Install and start Docker Desktop (or Docker Engine with Compose). From the repos
 docker compose up --build
 ```
 
-Compose builds the backend, starts PostgreSQL and waits for the database before starting the API. It also starts Mailpit for local email testing. Demo accounts and invitation codes are created on the first run.
+Compose starts PostgreSQL, the backend, the Angular frontend and Mailpit for local email testing. Demo accounts and invitation codes are created on the first run.
 
 | Service | Address |
 | --- | --- |
+| Web application | http://localhost:4200 |
 | Backend API | http://localhost:8080 |
 | Backend health | http://localhost:8080/actuator/health |
 | Mailpit inbox | http://localhost:8025 |
@@ -26,7 +27,7 @@ Database and SMTP ports are only available inside the Compose network. PostgreSQ
 docker compose down
 ```
 
-The defaults are for local testing with fictional data. Copy `.env.example` to `.env` if you need to change the ports, demo settings or database password. Set the database password before creating the database for the first time. The frontend can use the backend through the Angular development proxy until the frontend container is connected.
+The defaults are for local testing with fictional data. Copy `.env.example` to `.env` if you need to change the ports, demo settings or database password. Set the database password before creating the database for the first time. Open the web application at http://localhost:4200. Port 8080 is the API, not the website; opening its root directly returns 401. Use the demo accounts below to log in.
 
 ## Repository structure
 
@@ -89,6 +90,18 @@ To get a local copy:
 git clone https://github.com/thejosht/CAR-HMS.git
 cd CAR-HMS
 ```
+
+## Running the frontend during development
+
+With the backend listening on port 8080, install Node.js 24 and run:
+
+```sh
+cd frontend
+npm ci
+npm start
+```
+
+Open http://localhost:4200. The development proxy forwards API requests to the backend. Run `npm test -- --watch=false` to check the frontend tests.
 
 ## Running the backend without Compose
 

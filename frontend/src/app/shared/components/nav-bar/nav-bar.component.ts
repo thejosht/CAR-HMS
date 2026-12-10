@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 
@@ -11,7 +11,7 @@ import { AuthService } from '../../../core/auth.service';
       <div class="nav-inner">
         <div class="brand-group">
           <span class="brand">CAR-HMS</span>
-          <span class="role-badge">{{ auth.currentUser()?.role ?? 'VISITOR' }}</span>
+          <span class="role-badge">{{ auth.currentUser()?.roles?.join(' / ') ?? 'VISITOR' }}</span>
         </div>
 
         <div class="links">
@@ -19,23 +19,33 @@ import { AuthService } from '../../../core/auth.service';
           
           @if (!auth.isAuthenticated()) {
             <a routerLink="/login" routerLinkActive="active">Log In</a>
+            <a routerLink="/register" routerLinkActive="active">Register</a>
           }
           
-          @if (auth.isAuthenticated()) {
+          @if (auth.hasRole('HIKER')) {
             <a routerLink="/me/signups" routerLinkActive="active">My Sign-ups</a>
             <a routerLink="/me/profile" routerLinkActive="active">My Profile</a>
           }
           
-          @if (auth.currentUser()?.role === 'ORGANIZER' || auth.currentUser()?.role === 'ADMIN') {
+          @if (auth.hasRole('ORGANIZER')) {
             <a routerLink="/organizer/create" routerLinkActive="active">Create Hike</a>
           }
 
+          @if (auth.hasRole('ORGANIZER') || auth.hasRole('ADMIN')) {
+            <a routerLink="/organizer/hikes" routerLinkActive="active">Manage Hikes</a>
+          }
+          @if (auth.hasRole('ADMIN')) {
+            <a routerLink="/admin/hikers" routerLinkActive="active">Members</a>
+            <a routerLink="/admin/reports" routerLinkActive="active">Reports</a>
+            <a routerLink="/admin/demo" routerLinkActive="active">Scheduled Tasks</a>
+          }
           @if (auth.isAuthenticated()) {
-            <button class="logout-btn" (click)="auth.logout().subscribe()">Log Out</button>
+            <button class="logout-btn" (click)="logout()">Log Out</button>
           }
         </div>
       </div>
     </nav>
+    @if (error()) { <p class="error-banner">{{ error() }}</p> }
   `,
   styles: [`
     nav {
@@ -47,7 +57,11 @@ import { AuthService } from '../../../core/auth.service';
       max-width: 1100px;
       margin: 0 auto;
       padding: 0 1rem;
-      height: 64px;
+      min-height: 64px;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-block: 10px;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -73,7 +87,8 @@ import { AuthService } from '../../../core/auth.service';
     .links {
       display: flex;
       align-items: center;
-      gap: 1.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
     .links a {
       color: #bdc3c7;
@@ -98,4 +113,9 @@ import { AuthService } from '../../../core/auth.service';
 })
 export class NavBarComponent {
   auth = inject(AuthService);
+  error = signal('');
+  logout() {
+    this.error.set('');
+    this.auth.logout().subscribe({ error: () => this.error.set('Could not log out. Please try again.') });
+  }
 }

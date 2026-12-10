@@ -2,8 +2,9 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { HIKE_SERVICE } from '../../core/hike.service.token';
-import { HikeSummary } from '../../core/api-contract';
+import { HikeView } from '../../core/api-contract';
 
 @Component({
   selector: 'app-browse-hikes',
@@ -22,8 +23,12 @@ import { HikeSummary } from '../../core/api-contract';
         <option value="">All difficulties</option>
         <option value="EASY">Easy</option>
         <option value="MODERATE">Moderate</option>
-        <option value="HARD">Hard</option>
+        <option value="DIFFICULT">Difficult</option>
+        <option value="VERY_DIFFICULT">Very difficult</option>
       </select>
+      @if (auth.hasRole('HIKER')) {
+        <label class="checkbox"><input type="checkbox" [(ngModel)]="includeFull" (change)="load()"> Include full hikes</label>
+      }
       <button (click)="load()">Search</button>
     </div>
 
@@ -31,7 +36,7 @@ import { HikeSummary } from '../../core/api-contract';
     @if (loading()) { <div class="loading-state">Loading hikes...</div> }
 
     <div class="hike-grid">
-      @for (hike of hikes(); track hike.id) {
+      @for (hike of hikes(); track hike.hikeId) {
         <article class="hike-card">
           <div class="card-header">
             <h3>{{ hike.title }}</h3>
@@ -42,22 +47,22 @@ import { HikeSummary } from '../../core/api-contract';
           
           <div class="card-body">
             <p class="trail-name">📍 {{ hike.trailName }}</p>
-            <p class="meta">📅 {{ hike.date }} at {{ hike.startTime }}</p>
+            <p class="meta">📅 {{ hike.startsAt.replace("T", " ") }}</p>
             <p class="meta">👤 Organizer: {{ hike.organizerName }}</p>
-            <p class="spots" [class.low]="hike.placesLeft <= 3">
-              {{ hike.placesLeft }} places left
+            <p class="spots" [class.low]="hike.remainingPlaces <= 3">
+              {{ hike.status === "FULL" ? "Waiting list" : hike.remainingPlaces + " places left" }}
             </p>
           </div>
 
           <div class="card-footer">
-            <a [routerLink]="['/hikes', hike.id]" class="view-btn">View details</a>
+            <a [routerLink]="['/hikes', hike.hikeId]" class="view-btn">View details</a>
           </div>
         </article>
       } @empty {
-        <div class="empty-state">
+        @if (!loading() && !error()) { <div class="empty-state">
           <p>No hikes found matching your criteria.</p>
           <button class="btn-outline" (click)="clear()">Clear filters</button>
-        </div>
+        </div> }
       }
     </div>
   `,
@@ -71,6 +76,7 @@ import { HikeSummary } from '../../core/api-contract';
     }
     .filter-bar {
       display: flex;
+      flex-wrap: wrap;
       gap: 1rem;
       background: var(--surface);
       padding: 1rem;
@@ -87,7 +93,7 @@ import { HikeSummary } from '../../core/api-contract';
     }
     .hike-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
       gap: 1.5rem;
     }
     .hike-card {
@@ -172,8 +178,10 @@ import { HikeSummary } from '../../core/api-contract';
   `]
 })
 export class BrowseHikesComponent implements OnInit {
+  auth = inject(AuthService);
+  includeFull = false;
   private svc = inject(HIKE_SERVICE);
-  hikes = signal<HikeSummary[]>([]);
+  hikes = signal<HikeView[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
   trail = ''; date = ''; difficulty = '';
@@ -182,7 +190,7 @@ export class BrowseHikesComponent implements OnInit {
 
   load() {
     this.loading.set(true); this.error.set(null);
-    this.svc.search({ trail: this.trail, date: this.date, difficulty: this.difficulty })
+    this.svc.search({ trail: this.trail, date: this.date, difficulty: this.difficulty, includeFull: this.includeFull })
       .subscribe({
         next: data => { this.hikes.set(data); this.loading.set(false); },
         error: () => { this.error.set('Failed to load hikes'); this.loading.set(false); }

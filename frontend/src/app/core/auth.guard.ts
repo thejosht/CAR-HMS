@@ -8,6 +8,6 @@ export const roleGuard = (allowed: Role[]): CanActivateFn => () => {
   const router = inject(Router);
   const user = auth.currentUser();
   if (!user) return router.parseUrl('/login');
-  if (!allowed.includes(user.role)) return router.parseUrl('/browse');
+  if (!allowed.some(role => user.roles.includes(role))) return router.parseUrl('/browse');
   return true;
 };
