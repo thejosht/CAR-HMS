@@ -6,6 +6,7 @@ export const routes: Routes = [
   { path: 'browse', loadComponent: () => import('./features/browse-hikes/browse-hikes.component').then(m => m.BrowseHikesComponent) },
   { path: 'hikes/:id', loadComponent: () => import('./features/hike-details/hike-details.component').then(m => m.HikeDetailsComponent) },
   { path: 'login', loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
+  { path: 'trails', loadComponent: () => import('./features/trails/trails.component').then(m => m.TrailsComponent) },
   { path: 'register', data: { register: true }, loadComponent: () => import('./features/account/account.component').then(m => m.AccountComponent) },
   { path: 'me/profile', canActivate: [roleGuard(['HIKER'])], loadComponent: () => import('./features/account/account.component').then(m => m.AccountComponent) },
   { path: 'me/signups', canActivate: [roleGuard(['HIKER'])], loadComponent: () => import('./features/registrations/registrations.component').then(m => m.RegistrationsComponent) },

@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
+import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
@@ -54,6 +55,7 @@ class SecurityConfig {
         json: ObjectMapper,
     ): SecurityFilterChain {
         http
+            .cors(Customizer.withDefaults()) // <--- ADD THIS LINE
             .securityContext { it.securityContextRepository(contexts).requireExplicitSave(true) }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
             .requestCache { it.disable() }
@@ -80,7 +82,12 @@ class SecurityConfig {
                 it.requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                 it.requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                 it.requestMatchers("/api/admin/**").hasRole("ADMIN")
-                it.requestMatchers(HttpMethod.GET, "/api/trails", "/api/hikes/manage").hasAnyRole("ORGANIZER", "ADMIN")
+                
+                // CHANGED: Allow HIKER to see the trails list
+                it.requestMatchers(HttpMethod.GET, "/api/trails").hasAnyRole("HIKER", "ORGANIZER", "ADMIN")
+                // CHANGED: Separate rule for manage page (Organizer/Admin only)
+                it.requestMatchers(HttpMethod.GET, "/api/hikes/manage").hasAnyRole("ORGANIZER", "ADMIN")
+                
                 it.requestMatchers(HttpMethod.POST, "/api/hikes").hasRole("ORGANIZER")
                 it.requestMatchers(HttpMethod.POST, "/api/hikes/*/cancel").hasAnyRole("ORGANIZER", "ADMIN")
                 it.requestMatchers("/api/me/**").hasAnyRole("HIKER", "ORGANIZER")
